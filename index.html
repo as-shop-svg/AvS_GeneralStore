@@ -184,7 +184,7 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
 .payment-option input{ accent-color:#2563eb; }
 
 /* RECEIPT / VOUCHER STYLING */
-.receipt-paper{ background:#ffffff; border:2px solid #000000; padding:16px; border-radius:8px; font-family: "Courier New", Courier, "Noto Sans Myanmar", monospace; color:#000000 !important; font-weight:900 !important; font-size:13px; line-height:1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.receipt-paper{ background:#ffffff; border:2px solid #000000; padding:14px; border-radius:8px; font-family: "Courier New", Courier, "Noto Sans Myanmar", monospace; color:#000000 !important; font-weight:900 !important; font-size:13px; line-height:1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .receipt-paper *{ color:#000000 !important; font-weight:900 !important; }
 .receipt-center{ text-align:center; }
 .receipt-divider{ border-top:2px dashed #000000; margin:8px 0; }
@@ -196,9 +196,15 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
 .empty-title{ font-size:13px; font-weight:800; color:#6b7280; }
 .toast{ position:fixed; left:50%; bottom:85px; transform:translate(-50%,20px); z-index:9999; background:#111827; color:#fff; padding:11px 16px; border-radius:12px; font-size:12px; opacity:0; pointer-events:none; transition:.25s; max-width:88%; text-align:center; }
 .toast.show{ opacity:1; transform:translate(-50%,0); }
+
 @media(min-width:650px){ .products-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(min-width:950px){ .products-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); } .content{ max-width:1100px; margin:auto; } }
-@media print{ body *{ visibility:hidden; } #printArea, #printArea *{ visibility:visible; } #printArea{ position:fixed; left:0; top:0; width:100%; padding:4px; margin:0; border:none; } }
+@media print{
+  @page{ margin:4mm; }
+  body *{ visibility:hidden; }
+  #printArea, #printArea *{ visibility:visible; }
+  #printArea{ position:fixed; left:0; top:0; width:100%; padding:4px; margin:0; border:none; }
+}
 </style>
 </head>
 <body>
@@ -267,6 +273,7 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
       <button class="header-btn" title="Logout" onclick="logout()">⎋</button>
     </div>
   </header>
+
   <main id="customerHome" class="content">
     <div class="welcome-card">
       <div class="welcome-small">မင်္ဂလာပါ 👋</div>
@@ -282,17 +289,20 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
     <div id="categoryList" class="category-list"></div>
     <div id="productsGrid" class="products-grid"></div>
   </main>
+
   <main id="customerCart" class="content hidden">
     <div class="section-title">ဈေးခြင်းတောင်း 🛒</div>
     <div class="section-subtitle">ဝယ်ယူမည့်ပစ္စည်းများ</div>
     <div id="cartList"></div>
     <div id="cartTotal" class="total-card"></div>
   </main>
+
   <main id="customerOrders" class="content hidden">
     <div class="section-title">ကျွန်ုပ်၏အော်ဒါများ</div>
     <div class="section-subtitle">မှာယူထားသောပစ္စည်းများနှင့် ဘောင်ချာများ</div>
     <div id="ordersList"></div>
   </main>
+
   <main id="customerContact" class="content hidden">
     <div class="section-title">ဆိုင်ကိုဆက်သွယ်ရန်</div>
     <div class="section-subtitle" id="contactShopInfo">ဆိုင်လိပ်စာနှင့် ဖုန်းနံပါတ်</div>
@@ -315,6 +325,7 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
       </a>
     </div>
   </main>
+
   <nav class="bottom-nav">
     <div class="nav-item active" onclick="customerNav('home',this)">
       <div class="nav-item-icon">🏠</div>
@@ -351,6 +362,7 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
       <button class="header-btn" title="Logout" onclick="logout()">⎋</button>
     </div>
   </header>
+
   <main class="content">
     <div id="adminStatsGrid" class="stats-grid">
       <div class="stat-card">
@@ -374,9 +386,12 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
         <div id="statCreditsTotal" class="stat-value" style="color:#dc2626;">0</div>
       </div>
     </div>
+
     <div class="admin-tabs">
       <button id="tabPosBtn" class="admin-tab active" onclick="adminTab('pos',this)">🧾 POS အရောင်း</button>
-      <button id="tabOnlineOrdersBtn" class="admin-tab" onclick="adminTab('onlineOrders',this)"> 🔔 Online Orders <span id="pendingOrderBadge" class="tab-pill hidden">0</span> </button>
+      <button id="tabOnlineOrdersBtn" class="admin-tab" onclick="adminTab('onlineOrders',this)">
+        🔔 Online Orders <span id="pendingOrderBadge" class="tab-pill hidden">0</span>
+      </button>
       <button id="tabOrdersBtn" class="admin-tab" onclick="adminTab('orders',this)">📋 အရောင်းနှင့်အမြတ်</button>
       <button id="tabCreditsBtn" class="admin-tab" onclick="adminTab('credits',this)">📒 အကြွေးစာရင်း</button>
       <button id="tabProductsBtn" class="admin-tab" onclick="adminTab('products',this)">📦 ပစ္စည်းများ</button>
@@ -440,7 +455,9 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
               <span style="color:#dc2626;font-weight:800;">အကြွေးကျန်ငွေ</span>
               <span id="posDueDisplay" style="color:#dc2626;font-weight:900;">0 MMK</span>
             </div>
-            <button id="posCheckoutBtn" class="btn-primary btn-success" style="margin-top:8px;" onclick="initiatePosCheckout()"> ✅ ငွေရှင်းပြီး ဘောင်ချာထုတ်မည် </button>
+            <button id="posCheckoutBtn" class="btn-primary btn-success" style="margin-top:8px;" onclick="initiatePosCheckout()">
+              ✅ ငွေရှင်းပြီး ဘောင်ချာထုတ်မည်
+            </button>
           </div>
         </div>
       </div>
@@ -456,7 +473,7 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
     <section id="adminOrders" class="hidden">
       <div class="admin-section-header">
         <div class="admin-section-title">📋 အရောင်းစာရင်းနှင့် အမြတ်ငွေ</div>
-        <button type="button" class="pdf-button" onclick="exportSalesReportPDF()">📄 PDF ထုတ်ရန်</button>
+        <button type="button" class="pdf-button" onclick="exportSalesReportPDF(this)">📄 PDF ထုတ်ရန်</button>
       </div>
       <div class="profit-summary-box">
         <div class="input-row" style="margin-bottom:10px;flex-wrap:wrap;">
@@ -643,11 +660,11 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
     <div class="input-group">
       <label class="input-label">ပစ္စည်းဓာတ်ပုံ<span class="req-star">*</span></label>
       <div class="input-row" style="margin-bottom:8px;">
-        <button type="button" class="btn-secondary" style="flex:1;" onclick="document.getElementById('cameraPhotoInput').click()">📷 ကင်မရာဖြင့်ရိုက်မည်</button>
-        <button type="button" class="btn-secondary" style="flex:1;" onclick="document.getElementById('galleryPhotoInput').click()">🖼️ ဖုန်းထဲမှပုံရွေးမည်</button>
+        <button type="button" class="btn-secondary" style="flex:1;" onclick="triggerPhotoPicker('camera')">📷 ကင်မရာဖြင့်ရိုက်မည်</button>
+        <button type="button" class="btn-secondary" style="flex:1;" onclick="triggerPhotoPicker('gallery')">🖼️ ဖုန်းထဲမှပုံရွေးမည်</button>
       </div>
-      <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleProductImageFile(event)">
-      <input id="galleryPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleProductImageFile(event)">
+      <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;" onchange="handleProductImageFile(event)">
+      <input id="galleryPhotoInput" type="file" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;" onchange="handleProductImageFile(event)">
       <input id="newProductImage" class="input" type="hidden">
       <div id="productImagePreviewBox" class="hidden" style="margin-top:8px;text-align:center;">
         <img id="productImagePreview" style="width:110px;height:110px;object-fit:cover;border-radius:12px;border:1px solid #e5e7eb;">
@@ -719,7 +736,7 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
     <div id="printArea" class="receipt-paper"></div>
     <div class="input-row" style="margin-top:14px;">
       <button type="button" class="btn-primary" style="flex:1;" onclick="window.print()">🖨️ Print ထုတ်မည်</button>
-      <button type="button" class="btn-primary btn-success" style="flex:1;" onclick="downloadReceiptPDF()">📄 PDF သိမ်းမည်</button>
+      <button type="button" class="btn-primary btn-success" style="flex:1;" onclick="downloadReceiptPDF(this)">📄 PDF သိမ်းမည်</button>
     </div>
   </div>
 </div>
@@ -818,7 +835,9 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
       <button type="button" class="close-btn" onclick="closeScannerModal()">×</button>
     </div>
     <div id="reader" style="width:100%;border-radius:14px;overflow:hidden;"></div>
-    <p style="text-align:center;font-size:12px;color:#6b7280;margin-top:10px;"> ကင်မရာကို Barcode သို့မဟုတ် QR Code နှင့် ချိန်ပေးပါ </p>
+    <p style="text-align:center;font-size:12px;color:#6b7280;margin-top:10px;">
+      ကင်မရာကို Barcode သို့မဟုတ် QR Code နှင့် ချိန်ပေးပါ
+    </p>
   </div>
 </div>
 
@@ -843,21 +862,19 @@ let html5QrScanner = null;
 let scannerTarget = "pos";
 let isScannerHandlingResult = false;
 let pendingPosOrderPayload = null;
+let isGeneratingReceiptPdf = false;
+let isGeneratingSalesPdf = false;
 
 function getYangonDateStr(dateObj = new Date()){
   const d = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Yangon",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
+    timeZone: "Asia/Yangon", year: "numeric", month: "2-digit", day: "2-digit"
   }).formatToParts(d);
   const y = parts.find(p => p.type === "year")?.value || "";
   const m = parts.find(p => p.type === "month")?.value || "";
   const day = parts.find(p => p.type === "day")?.value || "";
   return `${y}-${m}-${day}`;
 }
-
 
 function getOrderIsoDate(o){
   const rawIso = String((o && o.isoDate) || "").trim();
@@ -869,12 +886,10 @@ function getOrderIsoDate(o){
   return "";
 }
 
-
 async function apiGet(action = "getAll"){
   const sep = SCRIPT_URL.includes("?") ? "&" : "?";
   const res = await fetch(`${SCRIPT_URL}${sep}action=${encodeURIComponent(action)}&t=${Date.now()}`, {
-    method: "GET",
-    redirect: "follow"
+    method: "GET", redirect: "follow"
   });
   const data = await res.json();
   if(!data.ok) throw new Error(data.error || "Server error");
@@ -1136,7 +1151,10 @@ function addToCart(productId){
     existing.quantity++;
   } else {
     if(currentStock <= 0) return toast("ပစ္စည်းကုန်ပါပြီ");
-    cart.push({ productId: product.id, name: product.name, buyPrice: Number(product.buyPrice || 0), price: Number(product.price || 0), image: product.image || "", quantity: 1, stock: currentStock });
+    cart.push({
+      productId: product.id, name: product.name, buyPrice: Number(product.buyPrice || 0),
+      price: Number(product.price || 0), image: product.image || "", quantity: 1, stock: currentStock
+    });
   }
   renderCart();
   updateCartBadge();
@@ -1198,7 +1216,6 @@ function removeCart(productId){
 
 function getCartCount(){ return cart.reduce((t, i) => t + i.quantity, 0); }
 function getCartTotal(){ return cart.reduce((t, i) => t + (Number(i.price || 0) * i.quantity), 0); }
-
 function updateCartBadge(){
   const badge = document.getElementById("cartBadge");
   const count = getCartCount();
@@ -1229,8 +1246,7 @@ async function placeOrder(){
     const res = await apiPost({
       action: "placeOrder",
       order: {
-        customerName, phone, address, payment, total,
-        paidAmount: total, creditAmount: 0, orderType: "Online",
+        customerName, phone, address, payment, total, paidAmount: total, creditAmount: 0, orderType: "Online",
         items: cart.map(c => ({ productId: c.productId, name: c.name, buyPrice: c.buyPrice, price: c.price, quantity: c.quantity }))
       }
     });
@@ -1289,11 +1305,7 @@ function renderOrders(){
   }).join("");
 }
 
-function demoContact(e, name){
-  e.preventDefault();
-  toast(name + " ကို ချိတ်ဆက်မည်");
-}
-
+function demoContact(e, name){ e.preventDefault(); toast(name + " ကို ချိတ်ဆက်မည်"); }
 function isAdmin(){ return currentUser && String(currentUser.role).toUpperCase() === "ADMIN"; }
 
 function openBackOffice(role){
@@ -1305,14 +1317,9 @@ function openBackOffice(role){
   document.getElementById("panelTitle").textContent = adminMode ? "Admin Panel" : "Staff POS Panel";
   document.getElementById("panelUserBadge").textContent = `${currentUser.name} (${role}) • ${settings.shopName || "My Shop"}`;
   document.getElementById("adminStatsGrid").classList.toggle("hidden", !adminMode);
-  document.querySelectorAll(".admin-only").forEach(el => {
-    el.classList.toggle("hidden", !adminMode);
-  });
+  document.querySelectorAll(".admin-only").forEach(el => { el.classList.toggle("hidden", !adminMode); });
   applyShopSettingsUI();
-  if(adminMode){
-    renderAdminStats();
-    renderAdminUsers();
-  }
+  if(adminMode){ renderAdminStats(); renderAdminUsers(); }
   renderPosProducts();
   renderPosCart();
   renderOnlineOrders();
@@ -1331,7 +1338,6 @@ function renderAdminStats(){
   const todayProfit = validOrders
     .filter(o => getOrderIsoDate(o) === todayStr)
     .reduce((s, o) => s + Number(o.totalProfit || 0), 0);
-
   const monthProfit = validOrders
     .filter(o => getOrderIsoDate(o).startsWith(monthStr))
     .reduce((s, o) => s + Number(o.totalProfit || 0), 0);
@@ -1351,9 +1357,7 @@ function adminTab(tab, element){
   });
   const targetId = "admin" + tab.charAt(0).toUpperCase() + tab.slice(1);
   document.getElementById(targetId).classList.remove("hidden");
-  if(tab === "pos"){
-    setTimeout(() => document.getElementById("posBarcodeInput").focus(), 100);
-  }
+  if(tab === "pos"){ setTimeout(() => document.getElementById("posBarcodeInput").focus(), 100); }
 }
 
 function handlePosBarcodeEnter(e){
@@ -1406,7 +1410,10 @@ function addToPosCart(productId){
     if(existing.quantity >= stock) return toast("လက်ကျန်ထက် ပိုမရောင်းနိုင်ပါ");
     existing.quantity++;
   } else {
-    posCart.push({ productId: prod.id, name: prod.name, buyPrice: Number(prod.buyPrice || 0), price: Number(prod.price || 0), quantity: 1, stock: stock });
+    posCart.push({
+      productId: prod.id, name: prod.name, buyPrice: Number(prod.buyPrice || 0),
+      price: Number(prod.price || 0), quantity: 1, stock: stock
+    });
   }
   renderPosCart();
 }
@@ -1493,20 +1500,19 @@ function initiatePosCheckout(){
   if(paidAmount < total){
     const creditAmount = total - paidAmount;
     pendingPosOrderPayload = {
-      customerName, phone, address: "ဆိုင်တွင်းဝယ်ယူမှု (POS - အကြွေး)", payment,
-      total, paidAmount, creditAmount, status: "Credit (အကြွေး)", orderType: "POS",
-      staffName: currentUser ? currentUser.name : "Staff",
+      customerName, phone, address: "ဆိုင်တွင်းဝယ်ယူမှု (POS - အကြွေး)", payment, total, paidAmount, creditAmount,
+      status: "Credit (အကြွေး)", orderType: "POS", staffName: currentUser ? currentUser.name : "Staff",
       items: posCart.map(c => ({ productId: c.productId, name: c.name, buyPrice: c.buyPrice, price: c.price, quantity: c.quantity }))
     };
-    document.getElementById("creditConfirmMessage").innerHTML = `Customer <strong>"${escapeHtml(customerName)}"</strong> သည် စုစုပေါင်း <strong>${formatMoney(total)}</strong> အနက် <strong>${formatMoney(paidAmount)}</strong> သာ ပေးချေထားသဖြင့် ကျန်ငွေ <strong>${formatMoney(creditAmount)}</strong> ကို <strong>အကြွေးစာရင်း</strong> အဖြစ် မှတ်သားမည်လား?`;
+    document.getElementById("creditConfirmMessage").innerHTML =
+      `Customer <strong>"${escapeHtml(customerName)}"</strong> သည် စုစုပေါင်း <strong>${formatMoney(total)}</strong> အနက် <strong>${formatMoney(paidAmount)}</strong> သာ ပေးချေထားသဖြင့် ကျန်ငွေ <strong>${formatMoney(creditAmount)}</strong> ကို <strong>အကြွေးစာရင်း</strong> အဖြစ် မှတ်သားမည်လား?`;
     document.getElementById("creditConfirmModal").classList.remove("hidden");
     return;
   }
 
   submitPosOrderToServer({
-    customerName, phone, address: "ဆိုင်တွင်းဝယ်ယူမှု (POS)", payment,
-    total, paidAmount, creditAmount: 0, status: "Completed", orderType: "POS",
-    staffName: currentUser ? currentUser.name : "Staff",
+    customerName, phone, address: "ဆိုင်တွင်းဝယ်ယူမှု (POS)", payment, total, paidAmount, creditAmount: 0,
+    status: "Completed", orderType: "POS", staffName: currentUser ? currentUser.name : "Staff",
     items: posCart.map(c => ({ productId: c.productId, name: c.name, buyPrice: c.buyPrice, price: c.price, quantity: c.quantity }))
   });
 }
@@ -1642,7 +1648,9 @@ function populateStockProductDropdown(){
   const select = document.getElementById("stockProductSelect");
   if(!select) return;
   const currentVal = select.value;
-  select.innerHTML = `<option value="">-- ပစ္စည်းရွေးချယ်ပါ --</option>` + products.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.barcode || 'No Code')}) - ကျန်: ${p.stock}</option>`).join("");
+  select.innerHTML = `<option value="">-- ပစ္စည်းရွေးချယ်ပါ --</option>` + products.map(p =>
+    `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.barcode || 'No Code')}) - ကျန်: ${p.stock}</option>`
+  ).join("");
   if(currentVal) select.value = currentVal;
   renderSelectedStockProductCard();
 }
@@ -1737,10 +1745,9 @@ function renderAdminProducts(){
 
 function populateCategoryDropdown(selectedVal = "အစားအသောက်"){
   const select = document.getElementById("newProductCategory");
-  select.innerHTML = categoriesList.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("") + `<option value="__NEW__">➕ New (Category အသစ်ထည့်ရန်)</option>`;
-  if(categoriesList.includes(selectedVal)){
-    select.value = selectedVal;
-  }
+  select.innerHTML = categoriesList.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("") +
+    `<option value="__NEW__">➕ New (Category အသစ်ထည့်ရန်)</option>`;
+  if(categoriesList.includes(selectedVal)){ select.value = selectedVal; }
   document.getElementById("newCategoryInputRow").classList.add("hidden");
 }
 
@@ -1756,9 +1763,7 @@ function handleCategorySelectChange(selectEl){
 function confirmAddNewCategory(){
   const newCat = document.getElementById("customCategoryName").value.trim();
   if(!newCat) return toast("Category အမည်ရိုက်ထည့်ပါ");
-  if(!categoriesList.includes(newCat)){
-    categoriesList.push(newCat);
-  }
+  if(!categoriesList.includes(newCat)){ categoriesList.push(newCat); }
   populateCategoryDropdown(newCat);
   document.getElementById("customCategoryName").value = "";
   toast(`Category "${newCat}" ထည့်ပြီးပါပြီ ✓`);
@@ -1797,8 +1802,29 @@ function downloadProductQrImage(){
   toast("QR Code ပုံကို သိမ်းဆည်းပြီးပါပြီ ✓");
 }
 
+function triggerPhotoPicker(mode){
+  if(window.AppInventor && typeof window.AppInventor.setWebViewString === "function"){
+    window.AppInventor.setWebViewString("PICK_IMAGE:" + mode);
+  }
+  const inputId = mode === "camera" ? "cameraPhotoInput" : "galleryPhotoInput";
+  const inputEl = document.getElementById(inputId);
+  if(inputEl){
+    inputEl.value = "";
+    inputEl.click();
+  }
+}
+
+function receiveImageFromAppInventor(base64DataUrl){
+  if(!base64DataUrl) return;
+  const fullSrc = base64DataUrl.startsWith("data:") ? base64DataUrl : ("data:image/jpeg;base64," + base64DataUrl);
+  document.getElementById("newProductImage").value = fullSrc;
+  document.getElementById("productImagePreview").src = fullSrc;
+  document.getElementById("productImagePreviewBox").classList.remove("hidden");
+  toast("ဓာတ်ပုံထည့်သွင်းပြီးပါပြီ ✓");
+}
+
 function handleProductImageFile(event){
-  const file = event.target.files[0];
+  const file = event.target.files && event.target.files[0];
   if(!file) return;
   const reader = new FileReader();
   reader.onload = function(e){
@@ -1886,7 +1912,6 @@ async function saveProduct(){
   const category = document.getElementById("newProductCategory").value;
   const image = document.getElementById("newProductImage").value.trim();
   const description = document.getElementById("newProductDesc").value.trim();
-
   if(!name) return toast("ပစ္စည်းအမည်* ထည့်ပါ");
   if(!barcode) return toast("Barcode* ထည့်ပါ");
   if(buyPriceRaw === "" || priceRaw === "") return toast("ဝယ်ဈေး* နှင့် ရောင်းဈေး* ထည့်ပါ");
@@ -1894,17 +1919,17 @@ async function saveProduct(){
   if(category === "__NEW__") return toast("Category အသစ်ကို အရင် ထည့်မည် နှိပ်ပါ");
   if(!image) return toast("ပစ္စည်းဓာတ်ပုံ* ရိုက်ထည့်ပါ သို့မဟုတ် ရွေးပါ");
   if(image.length > 49000) return toast("ပုံဖိုင်အရွယ်အစား ကြီးလွန်းနေပါသည်၊ အခြားပုံရွေးပေးပါ");
-
   const dup = products.find(p => String(p.id) !== String(editId) && String(p.barcode || "").trim().toLowerCase() === barcode.toLowerCase());
-  if(dup){
-    return toast(`Barcode (${barcode}) သည် "${dup.name}" တွင် ရှိပြီးသားဖြစ်နေပါသည်`);
-  }
+  if(dup){ return toast(`Barcode (${barcode}) သည် "${dup.name}" တွင် ရှိပြီးသားဖြစ်နေပါသည်`); }
 
   const btn = document.getElementById("saveProductBtn");
   btn.disabled = true;
   btn.textContent = "Saving...";
   try{
-    const payloadObj = { name, barcode, buyPrice: Number(buyPriceRaw), price: Number(priceRaw), stock: Number(stockRaw), lowStockAlert, category, image, description };
+    const payloadObj = {
+      name, barcode, buyPrice: Number(buyPriceRaw), price: Number(priceRaw),
+      stock: Number(stockRaw), lowStockAlert, category, image, description
+    };
     if(editId){
       const existingProd = products.find(p => String(p.id) === String(editId));
       payloadObj.id = existingProd ? existingProd.id : editId;
@@ -1959,9 +1984,10 @@ function getFilteredAdminOrders(){
   const endD = document.getElementById("reportEndDate")?.value || "";
   const todayStr = getYangonDateStr();
   const monthStr = todayStr.slice(0, 7);
-
   return orders.filter(o => {
-    const matchSearch = String(o.id).toLowerCase().includes(q) || String(o.customerName).toLowerCase().includes(q) || String(o.phone).toLowerCase().includes(q);
+    const matchSearch = String(o.id).toLowerCase().includes(q) ||
+      String(o.customerName).toLowerCase().includes(q) ||
+      String(o.phone).toLowerCase().includes(q);
     if(!matchSearch) return false;
     const dStr = getOrderIsoDate(o);
     if(period === "TODAY") return dStr === todayStr;
@@ -2022,11 +2048,20 @@ function renderAdminOrders(){
 }
 
 async function updateOrderStatus(orderId, newStatus){
+  const target = orders.find(o => String(o.id) === String(orderId));
+  const prevStatus = target ? target.status : null;
+  if(target) target.status = newStatus;
+  renderOnlineOrders();
+  renderAdminOrders();
+  if(isAdmin()) renderAdminStats();
   try{
     await apiPost({ action: "updateOrderStatus", orderId, status: newStatus });
-    await syncFromSheet(false);
     toast("Status ပြောင်းပြီးပါပြီ ✓");
   } catch(err){
+    if(target && prevStatus !== null) target.status = prevStatus;
+    renderOnlineOrders();
+    renderAdminOrders();
+    if(isAdmin()) renderAdminStats();
     toast(err.message);
   }
 }
@@ -2158,24 +2193,51 @@ function openReceiptModal(orderId){
   document.getElementById("receiptModal").classList.remove("hidden");
 }
 
-function downloadReceiptPDF(){
+function downloadReceiptPDF(btnEl){
+  if(isGeneratingReceiptPdf) return;
   if(!activeReceiptOrder || typeof html2pdf === "undefined") return toast("PDF စနစ် အဆင်သင့်မဖြစ်သေးပါ");
-  const element = document.getElementById("printArea");
+  const sourceEl = document.getElementById("printArea");
+  if(!sourceEl || !sourceEl.innerHTML.trim()) return toast("ဘောင်ချာအချက်အလက် မရှိပါ");
+
+  isGeneratingReceiptPdf = true;
+  if(btnEl){ btnEl.disabled = true; btnEl.textContent = "⏳ PDF ထုတ်နေသည်..."; }
+
+  const wrapper = document.createElement("div");
+  wrapper.style.cssText = "position:fixed;left:0;top:0;width:276px;background:#ffffff;z-index:-9999;padding:4px;";
+  const cloneBox = document.createElement("div");
+  cloneBox.className = "receipt-paper";
+  cloneBox.style.cssText = "width:100%;margin:0;box-sizing:border-box;";
+  cloneBox.innerHTML = sourceEl.innerHTML;
+  wrapper.appendChild(cloneBox);
+  document.body.appendChild(wrapper);
+
   const itemCount = Array.isArray(activeReceiptOrder.items) ? activeReceiptOrder.items.length : 1;
-  const dynamicHeight = Math.max(150, 115 + (itemCount * 12));
+  const dynamicHeight = Math.max(145, 118 + (itemCount * 12));
+
   html2pdf().set({
-    margin: 5,
+    margin: 2,
     filename: `Voucher_${String(activeReceiptOrder.id).replace('#','')}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2 },
+    html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0 },
     jsPDF: { unit: 'mm', format: [80, dynamicHeight], orientation: 'portrait' }
-  }).from(element).save();
-  toast("ဘောင်ချာ PDF ထုတ်နေပါသည်...");
+  }).from(cloneBox).save().then(() => {
+    toast("ဘောင်ချာ PDF သိမ်းပြီးပါပြီ ✓");
+  }).catch(err => {
+    toast("PDF Error: " + err.message);
+  }).finally(() => {
+    if(wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+    isGeneratingReceiptPdf = false;
+    if(btnEl){ btnEl.disabled = false; btnEl.textContent = "📄 PDF သိမ်းမည်"; }
+  });
 }
 
-function exportSalesReportPDF(){
+function exportSalesReportPDF(btnEl){
+  if(isGeneratingSalesPdf) return;
   const list = getFilteredAdminOrders();
   if(!list.length) return toast("PDF ထုတ်ရန် အရောင်းစာရင်း မရှိပါ");
+  isGeneratingSalesPdf = true;
+  if(btnEl){ btnEl.disabled = true; btnEl.textContent = "⏳ PDF ထုတ်နေသည်..."; }
+
   const validSales = list.filter(o => o.status !== "Cancelled");
   const grandTotal = validSales.reduce((s, o) => s + Number(o.total || 0), 0);
   const grandProfit = validSales.reduce((s, o) => s + Number(o.totalProfit || 0), 0);
@@ -2211,10 +2273,17 @@ function exportSalesReportPDF(){
     margin: 10,
     filename: `Sales_Profit_Report_${getYangonDateStr()}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2 },
+    html2canvas: { scale: 2, scrollX: 0, scrollY: 0 },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  }).from(container).save().then(() => { container.style.display = "none"; });
-  toast("အရောင်းစာရင်း PDF ထုတ်နေပါသည်...");
+  }).from(container).save().then(() => {
+    toast("အရောင်းစာရင်း PDF သိမ်းပြီးပါပြီ ✓");
+  }).catch(err => {
+    toast("PDF Error: " + err.message);
+  }).finally(() => {
+    container.style.display = "none";
+    isGeneratingSalesPdf = false;
+    if(btnEl){ btnEl.disabled = false; btnEl.textContent = "📄 PDF ထုတ်ရန်"; }
+  });
 }
 
 function openScannerModal(target){
@@ -2237,16 +2306,27 @@ function openScannerModal(target){
       closeScannerModal();
       if(scannerTarget === "pos"){
         const found = products.find(p => String(p.barcode || "").trim().toLowerCase() === cleanCode.toLowerCase());
-        if(found){ addToPosCart(found.id); toast("ထည့်ပြီး: " + found.name); }
-        else { document.getElementById("posBarcodeInput").value = cleanCode; renderPosProducts(); toast("Code: " + cleanCode); }
+        if(found){
+          addToPosCart(found.id);
+          toast("ထည့်ပြီး: " + found.name);
+        } else {
+          document.getElementById("posBarcodeInput").value = cleanCode;
+          renderPosProducts();
+          toast("Code: " + cleanCode);
+        }
       } else if(scannerTarget === "product"){
         document.getElementById("newProductBarcode").value = cleanCode;
         updateProductQrPreview();
         toast("Barcode ဖတ်ပြီးပါပြီ ✓");
       } else if(scannerTarget === "stock"){
         const found = products.find(p => String(p.barcode || "").trim().toLowerCase() === cleanCode.toLowerCase());
-        if(found){ document.getElementById("stockProductSelect").value = found.id; renderSelectedStockProductCard(); toast("ရွေးပြီး: " + found.name); }
-        else { toast("ဤ Barcode နှင့် ပစ္စည်းမတွေ့ပါ"); }
+        if(found){
+          document.getElementById("stockProductSelect").value = found.id;
+          renderSelectedStockProductCard();
+          toast("ရွေးပြီး: " + found.name);
+        } else {
+          toast("ဤ Barcode နှင့် ပစ္စည်းမတွေ့ပါ");
+        }
       }
     },
     () => {}
@@ -2372,8 +2452,14 @@ function logout(){
 }
 
 function formatMoney(number){ return Number(number || 0).toLocaleString("en-US") + " MMK"; }
-function escapeHtml(str){ return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function escapeAttr(str){ return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+
+function escapeHtml(str){
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str){
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 
 let toastTimer;
 function toast(message){
