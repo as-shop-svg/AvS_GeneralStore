@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Shop POS</title>
+  <style>
+    :root{--blue:#2563eb;--blue2:#1d4ed8;--bg:#f3f6fb;--ink:#172033;--muted:#64748b;--line:#e5eaf2;--white:#fff;--red:#dc2626;--green:#16a34a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,"Noto Sans Myanmar",sans-serif;color:var(--ink)}
+    button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:600}
+    button:hover{background:var(--blue2)}button.secondary{background:#e8eefb;color:#1e40af}button.danger{background:#fee2e2;color:#b91c1c}button.green{background:#dcfce7;color:#166534}
+    .hidden{display:none!important}.app{max-width:1200px;margin:auto;padding:16px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);padding:14px 18px;border-radius:14px;margin-bottom:14px}
+    .brand{font-size:21px;font-weight:800;color:var(--blue)}.sub{font-size:12px;color:var(--muted);margin-top:4px}.userbar{display:flex;align-items:center;gap:8px;font-size:13px}
+    .tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 12px}.tab{white-space:nowrap;background:#e8eefb;color:#334155}.tab.active{background:var(--blue);color:white}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}.panel h2{margin:0 0 14px;font-size:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:13px;color:#475569;font-weight:600}
+    input,select,textarea{width:100%;border:1px solid #d7deea;border-radius:9px;padding:11px;background:#fff;min-width:0}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .fit{flex:0 0 auto}.muted{color:var(--muted);font-size:13px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+    .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f8fafc;color:#475569}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}
+    .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.stat{background:#f8fbff;border:1px solid var(--line);padding:13px;border-radius:11px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:20px;margin-top:7px}
+    .login{max-width:420px;margin:8vh auto;padding:22px}.login h1{margin-top:0;color:var(--blue)}.cartline{display:grid;grid-template-columns:1fr 75px 95px 35px;gap:7px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+    .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172033;color:white;padding:11px 16px;border-radius:10px;z-index:20;max-width:90%;box-shadow:0 5px 20px #0002}
+    .right{text-align:right}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8eefb;color:#1e40af;font-size:12px}
+    @media(max-width:650px){.app{padding:9px}.top{padding:12px}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:repeat(2,1fr)}.panel{padding:12px}.brand{font-size:18px}.userbar{flex-wrap:wrap;justify-content:flex-end}.cartline{grid-template-columns:1fr 58px 80px 30px}}
+    @media print{body{background:white}.no-print{display:none!important}#receiptPrint{display:block!important}}
+    #receiptPrint{display:none}
+  </style>
+</head>
+<body>
+<div id="loginView" class="panel login">
+  <h1>My Shop POS</h1><p class="muted">ဆိုင်အရောင်းစနစ် — Login ဝင်ပါ</p>
+  <div class="field"><label>Username</label><input id="loginUser" autocomplete="username" placeholder="Username"></div>
+  <div class="field" style="margin-top:10px"><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Password"></div>
+  <div class="actions"><button style="width:100%" onclick="login()">Login</button></div>
+  <p class="muted">ပထမဆုံးအသုံးပြုမည်ဆိုလျှင် Apps Script မှ setup() ကို တစ်ကြိမ် Run လုပ်ပါ။</p>
+</div>
+
+<div id="appView" class="app hidden">
+  <header class="top no-print">
+    <div><div class="brand">My Shop POS</div><div class="sub">Google Sheets Cloud POS</div></div>
+    <div class="userbar"><span id="whoami"></span><button class="secondary" onclick="refreshData()">Refresh</button><button class="danger" onclick="logout()">Logout</button></div>
+  </header>
+  <nav class="tabs no-print" id="tabs">
+    <button class="tab active" data-tab="pos" onclick="showTab('pos',this)">POS အရောင်း</button>
+    <button class="tab" data-tab="products" onclick="showTab('products',this)">ပစ္စည်းများ</button>
+    <button class="tab" data-tab="stock" onclick="showTab('stock',this)">Stock အဝင်</button>
+    <button class="tab" data-tab="customers" onclick="showTab('customers',this)">ဖောက်သည်</button>
+    <button class="tab" data-tab="sales" onclick="showTab('sales',this)">အရောင်းမှတ်တမ်း</button>
+    <button class="tab" data-tab="reports" onclick="showTab('reports',this)">အစီရင်ခံစာ</button>
+    <button class="tab admin-only" data-tab="users" onclick="showTab('users',this)">Staff စီမံရန်</button>
+    <button class="tab admin-only" data-tab="settings" onclick="showTab('settings',this)">Settings</button>
+  </nav>
+
+  <section id="tab-pos" class="tabpane">
+    <div class="statgrid">
+      <div class="stat"><small>ပစ္စည်းအရေအတွက်</small><strong id="statProducts">0</strong></div>
+      <div class="stat"><small>ဒီနေ့ အရောင်း</small><strong id="statSales">0 Ks</strong></div>
+      <div class="stat"><small>ဒီနေ့ ဘောင်ချာ</small><strong id="statInvoices">0</strong></div>
+      <div class="stat"><small>Stock နည်း</small><strong id="statLow">0</strong></div>
+    </div>
+    <div class="panel">
+      <h2>ပစ္စည်းရွေးပြီး ရောင်းရန်</h2>
+      <div class="row">
+        <div class="field"><label>Barcode / ပစ္စည်းရှာရန်</label><input id="barcodeInput" placeholder="Barcode scan သို့မဟုတ် အမည်ရိုက်ပါ" onkeydown="barcodeKey(event)" oninput="renderProductOptions()"></div>
+        <div class="field"><label>ပစ္စည်း</label><select id="productSelect"></select></div>
+        <div class="field fit" style="align-self:end"><button onclick="addToCart()">ထည့်မည်</button></div>
+      </div>
+      <div id="cartList" style="margin-top:12px"></div>
+      <div class="row" style="margin-top:12px"><div class="field"><label>ဖောက်သည်</label><select id="saleCustomer"></select></div><div class="field"><label>မှတ်ချက်</label><input id="saleRemark" placeholder="မှတ်ချက် (ရှိလျှင်)"></div></div>
+      <div class="right" style="font-size:20px;font-weight:800;margin-top:14px">စုစုပေါင်း: <span id="cartTotal">0 Ks</span></div>
+      <div class="actions"><button class="green" onclick="checkout()">ရောင်းချပြီး PDF ဘောင်ချာထုတ်မည်</button><button class="secondary" onclick="clearCart()">ရှင်းမည်</button></div>
+    </div>
+  </section>
+
+  <section id="tab-products" class="tabpane hidden">
+    <div class="panel admin-only"><h2>ပစ္စည်းအသစ် / ပြင်ဆင်ရန်</h2>
+      <input type="hidden" id="pId">
+      <div class="grid">
+        <div class="field"><label>ပစ္စည်းအမည်</label><input id="pName"></div><div class="field"><label>Barcode</label><input id="pBarcode"></div>
+        <div class="field"><label>ရောင်းဈေး</label><input id="pPrice" type="number" min="0"></div><div class="field"><label>ဝယ်ဈေး</label><input id="pCost" type="number" min="0"></div>
+        <div class="field"><label>လက်ကျန် Stock</label><input id="pStock" type="number" min="0" value="0"></div><div class="field"><label>သတိပေး Stock အနည်းဆုံး</label><input id="pMin" type="number" min="0" value="10"></div>
+      </div><div class="actions"><button onclick="saveProduct()">သိမ်းမည်</button><button class="secondary" onclick="resetProductForm()">အသစ်ပြန်ဖြည့်မည်</button></div>
+    </div>
+    <div class="panel"><h2>ပစ္စည်းစာရင်း</h2><div class="tablewrap"><table><thead><tr><th>အမည်</th><th>Barcode</th><th class="num">ရောင်းဈေး</th><th class="num">ဝယ်ဈေး</th><th class="num">Stock</th><th>လုပ်ဆောင်ချက်</th></tr></thead><tbody id="productsBody"></tbody></table></div></div>
+  </section>
+
+  <section id="tab-stock" class="tabpane hidden">
+    <div class="panel admin-only"><h2>Stock အဝင်ထည့်ရန်</h2><div class="grid"><div class="field"><label>ပစ္စည်း</label><select id="stockProduct"></select></div><div class="field"><label>အရေအတွက်</label><input id="stockQty" type="number" min="1"></div><div class="field"><label>ဝယ်ဈေး (တစ်ခု)</label><input id="stockCost" type="number" min="0"></div><div class="field"><label>မှတ်ချက်</label><input id="stockNote"></div></div><div class="actions"><button onclick="stockIn()">Stock အဝင်သိမ်းမည်</button></div></div>
+    <div class="panel"><h2>Stock လှုပ်ရှားမှု</h2><div class="tablewrap"><table><thead><tr><th>နေ့စွဲ</th><th>ပစ္စည်း</th><th>အမျိုးအစား</th><th class="num">အရေအတွက်</th><th>မှတ်ချက်</th></tr></thead><tbody id="stockBody"></tbody></table></div></div>
+  </section>
+
+  <section id="tab-customers" class="tabpane hidden">
+    <div class="panel"><h2>ဖောက်သည်အသစ်</h2><div class="row"><div class="field"><label>အမည်</label><input id="cName"></div><div class="field"><label>ဖုန်း</label><input id="cPhone"></div><div class="field"><label>လိပ်စာ</label><input id="cAddress"></div><div class="field fit" style="align-self:end"><button onclick="saveCustomer()">သိမ်းမည်</button></div></div></div>
+    <div class="panel"><h2>ဖောက်သည်စာရင်း</h2><div class="tablewrap"><table><thead><tr><th>အမည်</th><th>ဖုန်း</th><th>လိပ်စာ</th></tr></thead><tbody id="customersBody"></tbody></table></div></div>
+  </section>
+
+  <section id="tab-sales" class="tabpane hidden">
+    <div class="panel"><h2>အရောင်းမှတ်တမ်း</h2><div class="row"><div class="field"><label>ရှာရန် (ဘောင်ချာ / ဖောက်သည်)</label><input id="salesSearch" oninput="renderSales()" placeholder="ရှာရန်"></div><div class="field"><label>နေ့စွဲ</label><input id="salesDate" type="date" onchange="renderSales()"></div></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>ဘောင်ချာ</th><th>နေ့စွဲ</th><th>ဖောက်သည်</th><th class="num">စုစုပေါင်း</th><th>လုပ်ဆောင်ချက်</th></tr></thead><tbody id="salesBody"></tbody></table></div></div>
+  </section>
+
+  <section id="tab-reports" class="tabpane hidden">
+    <div class="panel"><h2>အစီရင်ခံစာ</h2><div class="statgrid"><div class="stat"><small>စုစုပေါင်း အရောင်း</small><strong id="reportRevenue">0 Ks</strong></div><div class="stat admin-only"><small>ခန့်မှန်းအမြတ်</small><strong id="reportProfit">0 Ks</strong></div><div class="stat"><small>ဘောင်ချာအရေအတွက်</small><strong id="reportCount">0</strong></div><div class="stat"><small>Stock တန်ဖိုး (ရောင်းဈေး)</small><strong id="reportStock">0 Ks</strong></div></div><p class="muted">အရောင်းစာရင်းသည် လက်ရှိ Google Sheets မှ ရရှိသော အချက်အလက်ဖြစ်သည်။</p></div>
+  </section>
+
+  <section id="tab-users" class="tabpane hidden">
+    <div class="panel"><h2>Staff Account ဖန်တီးရန်</h2><div class="grid"><div class="field"><label>Username</label><input id="newUsername"></div><div class="field"><label>ယာယီ Password</label><input id="newPassword" type="password"></div><div class="field"><label>အမည်</label><input id="newDisplay"></div></div><div class="actions"><button onclick="createStaff()">Staff ဖန်တီးမည်</button></div></div>
+    <div class="panel"><h2>Account များ</h2><div class="tablewrap"><table><thead><tr><th>Username</th><th>အမည်</th><th>Role</th><th>အခြေအနေ</th></tr></thead><tbody id="usersBody"></tbody></table></div></div>
+  </section>
+
+  <section id="tab-settings" class="tabpane hidden">
+    <div class="panel"><h2>Password ပြောင်းရန်</h2><div class="grid"><div class="field"><label>လက်ရှိ Password</label><input id="oldPass" type="password"></div><div class="field"><label>Password အသစ်</label><input id="newPass" type="password"></div></div><div class="actions"><button onclick="changePassword()">Password ပြောင်းမည်</button></div></div>
+    <div class="panel"><h2>Cloud Backup</h2><p class="muted">Google Drive ထဲတွင် လက်ရှိ POS Spreadsheet ကို မိတ္တူကူးသိမ်းမည်။</p><button onclick="backupNow()">Backup ယူမည်</button><p id="backupResult" class="muted"></p></div>
+  </section>
+</div>
+<div id="receiptPrint"></div><div id="toast" class="toast hidden"></div>
+
+<script>
+let TOKEN='', USER=null, DATA={products:[],customers:[],sales:[],stock:[],users:[]}, CART=[];
+const money=n=>Number(n||0).toLocaleString('en-US')+' Ks';
+function callApi(action,payload={}){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||e)) ).api(action,payload,TOKEN));}
+function toast(s){let e=document.getElementById('toast');e.textContent=s;e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),3000)}
+async function login(){try{let r=await new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).api('login',{username:val('loginUser'),password:val('loginPass')},''));TOKEN=r.token;USER=r.user;sessionStorage.setItem('posToken',TOKEN);await startApp()}catch(e){toast(e.message||'Login မအောင်မြင်ပါ')}}
+async function startApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('whoami').textContent=USER.displayName+' ('+USER.role+')';document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',USER.role!=='admin'));await refreshData()}
+async function logout(){try{await callApi('logout')}catch(e){}TOKEN='';USER=null;sessionStorage.removeItem('posToken');document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden')}
+async function refreshData(){try{DATA=await callApi('getData');renderAll();toast('Data ပြန်လည်ရယူပြီးပါပြီ')}catch(e){toast(e.message)}}
+function val(id){return document.getElementById(id).value}
+function set(id,v){document.getElementById(id).value=v??''}
+function showTab(name,btn){document.querySelectorAll('.tabpane').forEach(x=>x.classList.add('hidden'));document.getElementById('tab-'+name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active')}
+function renderAll(){renderProductOptions();renderProducts();renderCustomers();renderStock();renderSales();renderUsers();renderStats();renderCart()}
+function renderProductOptions(){let q=(val('barcodeInput')||'').toLowerCase();let items=DATA.products.filter(p=>String(p.name).toLowerCase().includes(q)||String(p.barcode||'').toLowerCase().includes(q));document.getElementById('productSelect').innerHTML=items.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${money(p.price)} (လက်ကျန် ${p.stock})</option>`).join('');document.getElementById('stockProduct').innerHTML=DATA.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (လက်ကျန် ${p.stock})</option>`).join('')}
+function barcodeKey(e){if(e.key==='Enter'){let code=val('barcodeInput').trim();let p=DATA.products.find(x=>String(x.barcode)===code);if(p){set('productSelect',p.id);addToCart();set('barcodeInput','')}else addToCart()}}
+function addToCart(){let p=DATA.products.find(x=>x.id===val('productSelect'));if(!p)return toast('ပစ္စည်းမတွေ့ပါ');let found=CART.find(x=>x.productId===p.id);if(found)found.qty++;else CART.push({productId:p.id,name:p.name,price:Number(p.price),qty:1});renderCart()}
+function renderCart(){document.getElementById('cartList').innerHTML=CART.map((x,i)=>`<div class="cartline"><div>${esc(x.name)}<div class="muted">${money(x.price)}</div></div><input type="number" min="1" value="${x.qty}" onchange="cartQty(${i},this.value)"><strong class="num">${money(x.qty*x.price)}</strong><button class="danger" onclick="removeCart(${i})">×</button></div>`).join('');document.getElementById('cartTotal').textContent=money(CART.reduce((s,x)=>s+x.qty*x.price,0));document.getElementById('saleCustomer').innerHTML='<option value="">အထွေထွေဖောက်သည်</option>'+DATA.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+function cartQty(i,v){CART[i].qty=Math.max(1,Number(v)||1);renderCart()}function removeCart(i){CART.splice(i,1);renderCart()}function clearCart(){CART=[];renderCart()}
+async function checkout(){if(!CART.length)return toast('ပစ္စည်းမထည့်ရသေးပါ');try{let r=await callApi('checkout',{items:CART.map(x=>({productId:x.productId,qty:x.qty})),customerId:val('saleCustomer'),remark:val('saleRemark')});CART=[];renderCart();await refreshData();makeReceipt(r.invoice);toast('အရောင်းသိမ်းပြီးပါပြီ')}catch(e){toast(e.message)}}
+function makeReceipt(inv){let html=`<div style="font-family:Arial,sans-serif;width:75mm;margin:auto;padding:8px;color:#111"><h2 style="text-align:center">My Shop</h2><p>ဘောင်ချာ: ${esc(inv.invoiceId)}<br>နေ့စွဲ: ${esc(inv.date)}<br>ဖောက်သည်: ${esc(inv.customerName||'အထွေထွေဖောက်သည်')}</p><hr><table style="width:100%;min-width:0"><tr><th>ပစ္စည်း</th><th>Qty</th><th>ကျသင့်ငွေ</th></tr>${inv.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.qty}</td><td style="text-align:right">${money(x.price*x.qty)}</td></tr>`).join('')}</table><hr><h3 style="text-align:right">စုစုပေါင်း ${money(inv.total)}</h3><p style="text-align:center">အားပေးမှုကို ကျေးဇူးတင်ပါသည်</p></div>`;document.getElementById('receiptPrint').innerHTML=html;let w=window.open('','_blank');if(!w){toast('Popup ခွင့်ပြုပါ');return}w.document.write('<html><head><title>Receipt</title></head><body>'+html+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close()}
+function renderProducts(){document.getElementById('productsBody').innerHTML=DATA.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.barcode||'')}</td><td class="num">${money(p.price)}</td><td class="num">${money(p.cost)}</td><td class="num">${p.stock}</td><td>${USER.role==='admin'?`<button class="secondary" onclick="editProduct('${p.id}')">ပြင်</button>`:''}</td></tr>`).join('')}
+function resetProductForm(){['pId','pName','pBarcode','pPrice','pCost'].forEach(x=>set(x,''));set('pStock','0');set('pMin','10')}
+function editProduct(id){let p=DATA.products.find(x=>x.id===id);if(!p)return;set('pId',p.id);set('pName',p.name);set('pBarcode',p.barcode);set('pPrice',p.price);set('pCost',p.cost);set('pStock',p.stock);set('pMin',p.minStock);showTab('products',document.querySelector('[data-tab=products]'))}
+async function saveProduct(){try{await callApi('saveProduct',{id:val('pId'),name:val('pName'),barcode:val('pBarcode'),price:Number(val('pPrice')),cost:Number(val('pCost')),stock:Number(val('pStock')),minStock:Number(val('pMin'))});resetProductForm();await refreshData();toast('ပစ္စည်းသိမ်းပြီးပါပြီ')}catch(e){toast(e.message)}}
+async function stockIn(){try{await callApi('stockIn',{productId:val('stockProduct'),qty:Number(val('stockQty')),cost:Number(val('stockCost')),note:val('stockNote')});set('stockQty','');set('stockNote','');await refreshData();toast('Stock အဝင်သိမ်းပြီးပါပြီ')}catch(e){toast(e.message)}}
+function renderStock(){document.getElementById('stockBody').innerHTML=DATA.stock.slice().reverse().map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.productName)}</td><td>${esc(s.type)}</td><td class="num">${s.qty}</td><td>${esc(s.note||'')}</td></tr>`).join('')}
+async function saveCustomer(){try{await callApi('saveCustomer',{name:val('cName'),phone:val('cPhone'),address:val('cAddress')});['cName','cPhone','cAddress'].forEach(x=>set(x,''));await refreshData();toast('ဖောက်သည်သိမ်းပြီးပါပြီ')}catch(e){toast(e.message)}}
+function renderCustomers(){document.getElementById('customersBody').innerHTML=DATA.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'')}</td><td>${esc(c.address||'')}</td></tr>`).join('')}
+function groupedSales(){let m={};DATA.sales.forEach(s=>{if(!m[s.invoiceId])m[s.invoiceId]={invoiceId:s.invoiceId,date:s.date,customerName:s.customerName,total:0,items:[]};m[s.invoiceId].total+=Number(s.total);m[s.invoiceId].items.push(s)});return Object.values(m).sort((a,b)=>b.date.localeCompare(a.date))}
+function renderSales(){let q=(val('salesSearch')||'').toLowerCase(),d=val('salesDate');let a=groupedSales().filter(x=>(!d||x.date.slice(0,10)===d)&&(`${x.invoiceId} ${x.customerName}`.toLowerCase().includes(q)));document.getElementById('salesBody').innerHTML=a.map(x=>`<tr><td>${esc(x.invoiceId)}</td><td>${esc(x.date)}</td><td>${esc(x.customerName||'')}</td><td class="num">${money(x.total)}</td><td><button class="secondary" onclick="reprint('${x.invoiceId}')">PDF</button>${USER.role==='admin'?` <button class="secondary" onclick="editInvoice('${x.invoiceId}')">ပြင်</button> <button class="danger" onclick="deleteInvoice('${x.invoiceId}')">ဖျက်</button>`:''}</td></tr>`).join('')}
+function reprint(id){let g=groupedSales().find(x=>x.invoiceId===id);if(g)makeReceipt({invoiceId:g.invoiceId,date:g.date,customerName:g.customerName,total:g.total,items:g.items.map(x=>({name:x.productName,qty:x.qty,price:x.price}))})}
+async function editInvoice(id){let g=groupedSales().find(x=>x.invoiceId===id);if(!g)return;let newItems=[];for(let s of g.items){let q=prompt(s.productName+' — Qty အသစ်ထည့်ပါ',s.qty);if(q===null)return;if(Number(q)>0)newItems.push({productId:s.productId,qty:Number(q)})}try{await callApi('updateSale',{invoiceId:id,items:newItems});await refreshData();toast('ဘောင်ချာ ပြင်ပြီးပါပြီ')}catch(e){toast(e.message)}}
+async function deleteInvoice(id){if(!confirm('ဘောင်ချာ '+id+' ကို ဖျက်မလား။ Stock ပြန်တိုးပေးပါမည်။'))return;try{await callApi('deleteSale',{invoiceId:id});await refreshData();toast('ဘောင်ချာဖျက်ပြီး Stock ပြန်တွက်ပြီးပါပြီ')}catch(e){toast(e.message)}}
+function renderStats(){let today=new Date().toISOString().slice(0,10),todaySales=DATA.sales.filter(s=>String(s.date).slice(0,10)===today),inv=new Set(todaySales.map(s=>s.invoiceId));document.getElementById('statProducts').textContent=DATA.products.length;document.getElementById('statSales').textContent=money(todaySales.reduce((a,s)=>a+Number(s.total),0));document.getElementById('statInvoices').textContent=inv.size;document.getElementById('statLow').textContent=DATA.products.filter(p=>Number(p.stock)<=Number(p.minStock)).length;document.getElementById('reportRevenue').textContent=money(DATA.sales.reduce((a,s)=>a+Number(s.total),0));document.getElementById('reportProfit').textContent=money(DATA.sales.reduce((a,s)=>a+(Number(s.price)-Number(s.cost))*Number(s.qty),0));document.getElementById('reportCount').textContent=new Set(DATA.sales.map(s=>s.invoiceId)).size;document.getElementById('reportStock').textContent=money(DATA.products.reduce((a,p)=>a+Number(p.stock)*Number(p.price),0))}
+function renderUsers(){document.getElementById('usersBody').innerHTML=(DATA.users||[]).map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${esc(u.role)}</td><td>${u.active?'အသုံးပြုနိုင်':'ပိတ်ထား'}</td></tr>`).join('')}
+async function createStaff(){try{await callApi('createStaff',{username:val('newUsername'),password:val('newPassword'),displayName:val('newDisplay')});['newUsername','newPassword','newDisplay'].forEach(x=>set(x,''));await refreshData();toast('Staff account ဖန်တီးပြီးပါပြီ')}catch(e){toast(e.message)}}
+async function changePassword(){try{await callApi('changePassword',{oldPassword:val('oldPass'),newPassword:val('newPass')});set('oldPass','');set('newPass','');toast('Password ပြောင်းပြီးပါပြီ')}catch(e){toast(e.message)}}
+async function backupNow(){try{let r=await callApi('backup');document.getElementById('backupResult').textContent='Backup ပြီးပါပြီ: '+r.name+' — '+r.url}catch(e){toast(e.message)}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+(async()=>{let t=sessionStorage.getItem('posToken');if(t){TOKEN=t;try{let r=await callApi('resume');USER=r.user;await startApp()}catch(e){sessionStorage.removeItem('posToken');TOKEN=''}}})();
+</script>
+</body></html>
