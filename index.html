@@ -184,11 +184,12 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
 .payment-option input{ accent-color:#2563eb; }
 
 /* RECEIPT / VOUCHER STYLING */
-.receipt-paper{ background:#ffffff; border:2px solid #000000; padding:14px; border-radius:8px; font-family: "Courier New", Courier, "Noto Sans Myanmar", monospace; color:#000000 !important; font-weight:900 !important; font-size:13px; line-height:1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.receipt-paper *{ color:#000000 !important; font-weight:900 !important; }
+.receipt-paper{ background:#ffffff; border:1.5px solid #000000; padding:12px; border-radius:6px; font-family: "Courier New", Courier, "Noto Sans Myanmar", monospace; color:#000000 !important; font-weight:900 !important; font-size:12px; line-height:1.5; word-break:break-word; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.receipt-paper *{ color:#000000 !important; font-weight:900 !important; word-break:break-word; }
 .receipt-center{ text-align:center; }
-.receipt-divider{ border-top:2px dashed #000000; margin:8px 0; }
-.receipt-row{ display:flex; justify-content:space-between; margin:4px 0; }
+.receipt-divider{ border-top:1.5px dashed #000000; margin:7px 0; }
+.receipt-row{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:4px 0; }
+.receipt-row span:last-child{ text-align:right; flex-shrink:0; }
 
 /* EMPTY & TOAST */
 .empty{ width:100%; padding:40px 15px; text-align:center; color:#9ca3af; }
@@ -841,11 +842,13 @@ button:disabled{ opacity:.6; cursor:not-allowed; }
   </div>
 </div>
 
-<div id="salesReportExportContainer" style="display:none;padding:20px;background:#fff;color:#000;font-family:Arial,'Noto Sans Myanmar',sans-serif;"></div>
+<div id="salesReportExportContainer" style="display:none;padding:16px;background:#fff;color:#000;font-family:Arial,'Noto Sans Myanmar',sans-serif;"></div>
 <div id="toast" class="toast"></div>
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbya-KJicM_dp2pC6m00aTjmIpazQsfrKxp7E17UNXf0_Hjo5XjIZRtrc0riBG-CfAgh/exec";
+const SESSION_STORAGE_KEY = "avs_pos_session_v1";
+
 let products = [];
 let orders = [];
 let credits = [];
@@ -864,6 +867,31 @@ let isScannerHandlingResult = false;
 let pendingPosOrderPayload = null;
 let isGeneratingReceiptPdf = false;
 let isGeneratingSalesPdf = false;
+
+function saveSessionUser(userObj){
+  try{
+    if(userObj){
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(userObj));
+    }
+  } catch(e){}
+}
+
+function getSavedSessionUser(){
+  try{
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if(!raw) return null;
+    const parsed = JSON.parse(raw);
+    return (parsed && parsed.role) ? parsed : null;
+  } catch(e){
+    return null;
+  }
+}
+
+function clearSessionUser(){
+  try{
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch(e){}
+}
 
 function getYangonDateStr(dateObj = new Date()){
   const d = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
@@ -989,6 +1017,7 @@ async function handleLogin(){
   try{
     const res = await apiPost({ action: "login", identity, password });
     currentUser = res.user;
+    saveSessionUser(currentUser);
     await syncFromSheet(false);
     const role = String(currentUser.role).toUpperCase();
     if(role === "ADMIN" || role === "STAFF"){
@@ -1002,6 +1031,22 @@ async function handleLogin(){
     btn.disabled = false;
     btn.textContent = "Login";
   }
+}
+
+async function initAuthSession(){
+  const savedUser = getSavedSessionUser();
+  if(!savedUser){
+    showLogin();
+    return;
+  }
+  currentUser = savedUser;
+  const role = String(currentUser.role || "CUSTOMER").toUpperCase();
+  if(role === "ADMIN" || role === "STAFF"){
+    openBackOffice(role);
+  } else {
+    openCustomer(currentUser.name || "Customer");
+  }
+  await syncFromSheet(false);
 }
 
 async function handleSignup(){
@@ -1084,7 +1129,7 @@ function renderProducts(){
   }
   grid.innerHTML = filtered.map(p => {
     const stockNum = Number(p.stock || 0);
-    const alertLimit = Number(p.lowStockAlert || 5);
+    const alertLimit = Number(p.lowStockAlert ?? 5);
     const low = stockNum <= alertLimit;
     const imgSrc = p.image || "https://via.placeholder.com/500?text=No+Image";
     const pid = escapeAttr(p.id);
@@ -1127,7 +1172,7 @@ function openProductDetail(productId){
       </div>
       <div style="font-size:18px;font-weight:900;color:#2563eb;">${formatMoney(p.price)}</div>
     </div>
-    <div style="margin-top:10px;font-size:12px;color:${stockNum <= Number(p.lowStockAlert||5) ? '#dc2626' : '#16a34a'};font-weight:800;">
+    <div style="margin-top:10px;font-size:12px;color:${stockNum <= Number(p.lowStockAlert ?? 5) ? '#dc2626' : '#16a34a'};font-weight:800;">
       ${stockNum <= 0 ? "❌ ပစ္စည်းကုန်နေပါသည်" : "✅ လက်ကျန်: " + stockNum + " ခု ရှိပါသည်"}
     </div>
     <div style="margin-top:12px;padding:12px;background:#f8fafc;border-radius:12px;font-size:13px;color:#374151;line-height:1.5;">
@@ -1387,7 +1432,7 @@ function renderPosProducts(){
   }
   grid.innerHTML = list.map(p => {
     const st = Number(p.stock || 0);
-    const low = st <= Number(p.lowStockAlert || 5);
+    const low = st <= Number(p.lowStockAlert ?? 5);
     const pid = escapeAttr(p.id);
     return `
       <div class="pos-item-card" style="${st <= 0 ? 'opacity:0.5;pointer-events:none;' : ''}" onclick="addToPosCart('${pid}')">
@@ -1532,7 +1577,21 @@ async function submitPosOrderToServer(orderPayload){
   try{
     const res = await apiPost({ action: "placeOrder", order: orderPayload });
     orders.unshift(res.order);
-    if(res.credit) credits.unshift(res.credit);
+    if(res.credit){
+      credits.unshift(res.credit);
+    } else if(orderPayload.creditAmount > 0){
+      credits.unshift({
+        id: "CR-" + Date.now(),
+        orderId: res.order.id,
+        customerName: orderPayload.customerName,
+        phone: orderPayload.phone,
+        date: res.order.date,
+        totalAmount: orderPayload.total,
+        paidAmount: orderPayload.paidAmount,
+        dueAmount: orderPayload.creditAmount,
+        status: "Unpaid"
+      });
+    }
     posCart.forEach(item => {
       const p = products.find(x => String(x.id) === String(item.productId));
       if(p) p.stock = Math.max(0, Number(p.stock || 0) - Number(item.quantity || 0));
@@ -1661,7 +1720,7 @@ function renderSelectedStockProductCard(){
   if(!id){ box.innerHTML = ""; return; }
   const p = products.find(item => String(item.id) === String(id));
   if(!p){ box.innerHTML = ""; return; }
-  const low = Number(p.stock) <= Number(p.lowStockAlert || 5);
+  const low = Number(p.stock) <= Number(p.lowStockAlert ?? 5);
   box.innerHTML = `
     <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;">
       <img src="${escapeAttr(p.image || 'https://via.placeholder.com/200')}" style="width:72px;height:72px;border-radius:12px;object-fit:cover;" onerror="this.src='https://via.placeholder.com/200'">
@@ -1715,7 +1774,7 @@ function renderAdminProducts(){
   const adminMode = isAdmin();
   box.innerHTML = products.map(p => {
     const st = Number(p.stock || 0);
-    const alertLimit = Number(p.lowStockAlert || 5);
+    const alertLimit = Number(p.lowStockAlert ?? 5);
     const isLow = st <= alertLimit;
     const pid = escapeAttr(p.id);
     return `
@@ -1887,7 +1946,7 @@ function openEditProductModal(id){
   document.getElementById("newProductBuyPrice").value = prod.buyPrice || 0;
   document.getElementById("newProductPrice").value = prod.price || 0;
   document.getElementById("newProductStock").value = prod.stock || 0;
-  document.getElementById("newProductLowStock").value = prod.lowStockAlert ?? 5;
+  document.getElementById("newProductLowStock").value = Number(prod.lowStockAlert ?? 5);
   document.getElementById("newProductImage").value = prod.image || "";
   document.getElementById("newProductDesc").value = prod.description || "";
   if(prod.image){
@@ -2163,7 +2222,7 @@ function openReceiptModal(orderId){
   `).join("");
   document.getElementById("printArea").innerHTML = `
     <div class="receipt-center">
-      <div style="font-size:17px;">${escapeHtml(settings.shopName || "My Shop")}</div>
+      <div style="font-size:15px;">${escapeHtml(settings.shopName || "My Shop")}</div>
       <div>${escapeHtml(settings.address || "")}</div>
       <div>Tel: ${escapeHtml(settings.phone || "")}</div>
     </div>
@@ -2178,7 +2237,7 @@ function openReceiptModal(orderId){
     <div class="receipt-divider"></div>
     ${itemsHtml}
     <div class="receipt-divider"></div>
-    <div class="receipt-row" style="font-size:15px;">
+    <div class="receipt-row" style="font-size:13px;">
       <span>TOTAL:</span>
       <span>${formatMoney(total)}</span>
     </div>
@@ -2202,33 +2261,57 @@ function downloadReceiptPDF(btnEl){
   isGeneratingReceiptPdf = true;
   if(btnEl){ btnEl.disabled = true; btnEl.textContent = "⏳ PDF ထုတ်နေသည်..."; }
 
+  const renderWidthPx = 250;
   const wrapper = document.createElement("div");
-  wrapper.style.cssText = "position:fixed;left:0;top:0;width:276px;background:#ffffff;z-index:-9999;padding:4px;";
+  wrapper.style.cssText = `position:fixed;left:0;top:0;width:${renderWidthPx + 24}px;background:#ffffff;z-index:-9999;padding:12px;margin:0;`;
+
   const cloneBox = document.createElement("div");
   cloneBox.className = "receipt-paper";
-  cloneBox.style.cssText = "width:100%;margin:0;box-sizing:border-box;";
+  cloneBox.style.cssText = `width:${renderWidthPx}px;max-width:${renderWidthPx}px;margin:0 auto;padding:8px;font-size:10.5px;line-height:1.45;box-sizing:border-box;border:1px solid #000;background:#fff;`;
   cloneBox.innerHTML = sourceEl.innerHTML;
+
+  cloneBox.querySelectorAll("*").forEach(node => {
+    node.style.maxWidth = "100%";
+    node.style.boxSizing = "border-box";
+  });
+
   wrapper.appendChild(cloneBox);
   document.body.appendChild(wrapper);
 
   const itemCount = Array.isArray(activeReceiptOrder.items) ? activeReceiptOrder.items.length : 1;
-  const dynamicHeight = Math.max(145, 118 + (itemCount * 12));
+  const dynamicHeightMm = Math.max(170, 145 + (itemCount * 16));
 
-  html2pdf().set({
-    margin: 2,
-    filename: `Voucher_${String(activeReceiptOrder.id).replace('#','')}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0 },
-    jsPDF: { unit: 'mm', format: [80, dynamicHeight], orientation: 'portrait' }
-  }).from(cloneBox).save().then(() => {
-    toast("ဘောင်ချာ PDF သိမ်းပြီးပါပြီ ✓");
-  }).catch(err => {
-    toast("PDF Error: " + err.message);
-  }).finally(() => {
-    if(wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
-    isGeneratingReceiptPdf = false;
-    if(btnEl){ btnEl.disabled = false; btnEl.textContent = "📄 PDF သိမ်းမည်"; }
-  });
+  setTimeout(() => {
+    html2pdf().set({
+      margin: [4, 4, 4, 4],
+      filename: `Voucher_${String(activeReceiptOrder.id).replace('#','')}.pdf`,
+      image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: {
+        scale: 1.5,
+        useCORS: true,
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        x: 0,
+        y: 0,
+        width: renderWidthPx + 24,
+        windowWidth: renderWidthPx + 24
+      },
+      jsPDF: {
+        unit: 'mm',
+        format: [80, dynamicHeightMm],
+        orientation: 'portrait'
+      }
+    }).from(cloneBox).save().then(() => {
+      toast("ဘောင်ချာ PDF သိမ်းပြီးပါပြီ ✓");
+    }).catch(err => {
+      toast("PDF Error: " + err.message);
+    }).finally(() => {
+      if(wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+      isGeneratingReceiptPdf = false;
+      if(btnEl){ btnEl.disabled = false; btnEl.textContent = "📄 PDF သိမ်းမည်"; }
+    });
+  }, 120);
 }
 
 function exportSalesReportPDF(btnEl){
@@ -2243,37 +2326,38 @@ function exportSalesReportPDF(btnEl){
   const grandProfit = validSales.reduce((s, o) => s + Number(o.totalProfit || 0), 0);
   const rowsHtml = list.map(o => `
     <tr>
-      <td style="border:1px solid #000;padding:6px;">${escapeHtml(o.id)}</td>
-      <td style="border:1px solid #000;padding:6px;">${escapeHtml(o.date)}</td>
-      <td style="border:1px solid #000;padding:6px;">${escapeHtml(o.customerName)} (${escapeHtml(o.status)})</td>
-      <td style="border:1px solid #000;padding:6px;text-align:right;">${Number(o.total).toLocaleString()}</td>
-      <td style="border:1px solid #000;padding:6px;text-align:right;">${Number(o.totalProfit || 0).toLocaleString()}</td>
+      <td style="border:1px solid #000;padding:5px;word-break:break-word;">${escapeHtml(o.id)}</td>
+      <td style="border:1px solid #000;padding:5px;word-break:break-word;">${escapeHtml(o.date)}</td>
+      <td style="border:1px solid #000;padding:5px;word-break:break-word;">${escapeHtml(o.customerName)} (${escapeHtml(o.status)})</td>
+      <td style="border:1px solid #000;padding:5px;text-align:right;word-break:break-word;">${Number(o.total).toLocaleString()}</td>
+      <td style="border:1px solid #000;padding:5px;text-align:right;word-break:break-word;">${Number(o.totalProfit || 0).toLocaleString()}</td>
     </tr>
   `).join("");
   const container = document.getElementById("salesReportExportContainer");
   container.style.display = "block";
+  container.style.width = "740px";
   container.innerHTML = `
     <h2 style="margin-bottom:4px;">${escapeHtml(settings.shopName || "My Shop")} - အရောင်းနှင့်အမြတ်စာရင်း</h2>
-    <p style="font-size:12px;margin-bottom:14px;">ထုတ်ယူသည့်ရက်စွဲ: ${new Date().toLocaleString()}</p>
-    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+    <p style="font-size:12px;margin-bottom:12px;">ထုတ်ယူသည့်ရက်စွဲ: ${new Date().toLocaleString()}</p>
+    <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px;">
       <thead>
         <tr style="background:#f3f4f6;">
-          <th style="border:1px solid #000;padding:6px;text-align:left;">Voucher</th>
-          <th style="border:1px solid #000;padding:6px;text-align:left;">ရက်စွဲ</th>
-          <th style="border:1px solid #000;padding:6px;text-align:left;">ဝယ်သူ</th>
-          <th style="border:1px solid #000;padding:6px;text-align:right;">ရောင်းရငွေ</th>
-          <th style="border:1px solid #000;padding:6px;text-align:right;">အမြတ်ငွေ</th>
+          <th style="border:1px solid #000;padding:5px;text-align:left;">Voucher</th>
+          <th style="border:1px solid #000;padding:5px;text-align:left;">ရက်စွဲ</th>
+          <th style="border:1px solid #000;padding:5px;text-align:left;">ဝယ်သူ</th>
+          <th style="border:1px solid #000;padding:5px;text-align:right;">ရောင်းရငွေ</th>
+          <th style="border:1px solid #000;padding:5px;text-align:right;">အမြတ်ငွေ</th>
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>
     </table>
-    <h3 style="text-align:right;margin-top:14px;">စုစုပေါင်းရောင်းရငွေ: ${formatMoney(grandTotal)} | စုစုပေါင်းအမြတ်: ${formatMoney(grandProfit)}</h3>
+    <h3 style="text-align:right;margin-top:12px;word-break:break-word;">စုစုပေါင်းရောင်းရငွေ: ${formatMoney(grandTotal)} | စုစုပေါင်းအမြတ်: ${formatMoney(grandProfit)}</h3>
   `;
   html2pdf().set({
-    margin: 10,
+    margin: 8,
     filename: `Sales_Profit_Report_${getYangonDateStr()}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, scrollX: 0, scrollY: 0 },
+    html2canvas: { scale: 2, scrollX: 0, scrollY: 0, width: 740, windowWidth: 740 },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
   }).from(container).save().then(() => {
     toast("အရောင်းစာရင်း PDF သိမ်းပြီးပါပြီ ✓");
@@ -2439,6 +2523,7 @@ function closeModal(id){ document.getElementById(id).classList.add("hidden"); }
 
 function logout(){
   closeScannerModal();
+  clearSessionUser();
   currentUser = null;
   cart = [];
   posCart = [];
@@ -2470,7 +2555,7 @@ function toast(message){
   toastTimer = setTimeout(() => element.classList.remove("show"), 2600);
 }
 
-showLogin();
+initAuthSession();
 </script>
 </body>
 </html>
