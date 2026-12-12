@@ -1259,11 +1259,11 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzjRO9iYXvz8CtvGgQlf
 const REGISTER_TUTORIAL_URL = "";
 
 const STORAGE_KEYS = {
-  USER: "pos_app_user_v1.2",
-  SESSION: "pos_app_session_v1.2",
-  CACHE: "pos_app_cache_v1.2",
-  QUEUE: "pos_app_offline_queue_v1.2",
-  ADDR: "pos_app_cust_addr_v1.2"
+  USER: "pos_app_user_v1.3",
+  SESSION: "pos_app_session_v1.3",
+  CACHE: "pos_app_cache_v1.3",
+  QUEUE: "pos_app_offline_queue_v1.3",
+  ADDR: "pos_app_cust_addr_v1.3"
 };
 
 const DEFAULT_SOCIAL_LINKS = [
@@ -1517,14 +1517,20 @@ async function deleteCategoryFromManager(idx, catName){
 function showHoverProductPreview(e, productId){
   if(window.matchMedia && window.matchMedia("(hover: none)").matches) return;
   const p = products.find(item => String(item.id) === String(productId));
-  if(!p || !p.image) return;
+  const imgSrc = p ? resolveImageSrc(p.image) : "";
+  if(!p || !imgSrc) return;
   const pop = document.getElementById("hoverImagePopover");
   const img = document.getElementById("hoverPopoverImg");
   const title = document.getElementById("hoverPopoverTitle");
   const price = document.getElementById("hoverPopoverPrice");
   const stock = document.getElementById("hoverPopoverStock");
   if(!pop || !img) return;
-  img.src = p.image;
+
+  img.removeAttribute("data-fallback-tried");
+  img.style.display = "block";
+  img.onerror = function(){ handleImageFallback(this); };
+  img.src = imgSrc;
+
   title.textContent = p.name || "";
   price.textContent = formatMoney(p.price);
   const st = Number(p.stock || 0);
@@ -1533,6 +1539,7 @@ function showHoverProductPreview(e, productId){
   pop.classList.remove("hidden");
   moveHoverProductPreview(e);
 }
+
 
 function moveHoverProductPreview(e){
   const pop = document.getElementById("hoverImagePopover");
@@ -1553,13 +1560,19 @@ function hideHoverProductPreview(){
 }
 
 function openImageZoomModal(e, productId){
-  if(e) e.stopPropagation();
+  if(e && typeof e.stopPropagation === "function") e.stopPropagation();
+  const targetId = typeof e === "string" ? e : productId;
   hideHoverProductPreview();
-  const p = products.find(item => String(item.id) === String(productId));
+  const p = products.find(item => String(item.id) === String(targetId));
   if(!p) return;
-  const imgSrc = p.image || "https://via.placeholder.com/600?text=No+Image";
+  const imgSrc = resolveImageSrc(p.image) || "https://placehold.co/600x600?text=No+Image";
+  const imgEl = document.getElementById("zoomModalImg");
+  imgEl.removeAttribute("data-fallback-tried");
+  imgEl.style.display = "block";
+  imgEl.onerror = function(){ handleImageFallback(this); };
+  imgEl.src = imgSrc;
+
   document.getElementById("zoomModalTitle").textContent = p.name || "ပစ္စည်းပုံ";
-  document.getElementById("zoomModalImg").src = imgSrc;
   const st = Number(p.stock || 0);
   const buyInfo = isAdmin() ? ` • ဝယ်ဈေး: ${formatMoney(extractBuyPrice(p))}` : "";
   document.getElementById("zoomModalMeta").textContent = `ရောင်းဈေး: ${formatMoney(p.price)}${buyInfo} • ${st > 0 ? ("လက်ကျန် " + st + " ခု") : "ပစ္စည်းကုန်ပါပြီ"}${p.barcode ? (" • Code: " + p.barcode) : ""}`;
@@ -1801,7 +1814,127 @@ function sendHeartbeatNow(){
   rawApiPost({ action: "heartbeat", userId: currentUser.id }).catch(() => {});
 }
 
-async function flushOfflineQueue(showToastMsg = false){
+    function extractDriveFileIdFromClient(url) {
+  const str = String(url || "").trim();
+  if (!str) return "";
+  const patterns = [
+    /[?&]id=([a-zA-Z0-9_-]{20,})/,
+    /\/d\/([a-zA-Z0-9_-]{20,})/,
+    /\/file\/d\/([a-zA-Z0-9_-]{20,})/,
+    /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{20,})/
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const m = str.match(patterns[i]);
+    if (m && m[1]) return m[1];
+  }
+  if (/^[a-zA-Z0-9_-]{25,}$/.test(str) && str.indexOf("http") !== 0) {
+    return str;
+  }
+  return "";
+}
+
+function resolveImageSrc(rawImage) {
+  const val = String(rawImage || "").trim();
+  if (!val) return "";
+  if (val.indexOf("data:image/") === 0) return val;
+  const fileId = extractDriveFileIdFromClient(val);
+  if (fileId) {
+    return "https://lh3.googleusercontent.com/d/" + fileId + "=w1000";
+  }
+  return val;
+}
+
+function handleImageFallback(imgEl) {
+  if (!imgEl) return;
+  const currentSrc = imgEl.getAttribute("src") || "";
+  const fileId = extractDriveFileIdFromClient(currentSrc);
+  const triedFallback = imgEl.getAttribute("data-fallback-tried") === "1";
+  if (fileId && !triedFallback) {
+    imgEl.setAttribute("data-fallback-tried", "1");
+    imgEl.src = "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w1000";
+    return;
+  }
+  imgEl.style.display = "none";
+  if (imgEl.nextElementSibling) {
+    imgEl.nextElementSibling.style.display = "flex";
+  }
+}
+
+function compressImageFileToBase64(file, maxSize = 1200, quality = 0.9) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error("ပုံဖိုင် မတွေ့ပါ"));
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSize || h > maxSize) {
+          if (w > h) {
+            h = Math.round((h * maxSize) / w);
+            w = maxSize;
+          } else {
+            w = Math.round((w * maxSize) / h);
+            h = maxSize;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const outputMime = (file.type === "image/png" || file.type === "image/webp") ? "image/webp" : "image/jpeg";
+        const compressed = canvas.toDataURL(outputMime, quality);
+        resolve(compressed);
+      };
+      img.onerror = () => reject(new Error("ပုံဖတ်ရှု၍ မရပါ"));
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => reject(new Error("ဖိုင်ဖတ်ရှုမှု မအောင်မြင်ပါ"));
+    reader.readAsDataURL(file);
+  });
+}
+
+
+function setupProductImagePicker(fileInputId, urlInputId, previewBoxId) {
+  const fileEl = document.getElementById(fileInputId);
+  const urlEl = document.getElementById(urlInputId);
+  const prevBox = document.getElementById(previewBoxId);
+  if (!fileEl || !urlEl || !prevBox) return;
+
+  const updatePreview = (src) => {
+    const clean = resolveImageSrc(src);
+    if (clean) {
+      prevBox.innerHTML = `<img src="${escapeHtml(clean)}" alt="Preview" onerror="handleImageFallback(this)"><div style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:20px;color:#94a3b8;"><i class="fa-solid fa-image"></i></div>`;
+    } else {
+      prevBox.innerHTML = `<i class="fa-solid fa-image"></i>`;
+    }
+  };
+
+  urlEl.addEventListener("input", () => updatePreview(urlEl.value));
+
+  fileEl.addEventListener("change", async function() {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    prevBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin" style="color:#2563eb;"></i>`;
+    try {
+      const base64DataUrl = await compressImageFileToBase64(file, 900, 0.85);
+      urlEl.value = base64DataUrl;
+      updatePreview(base64DataUrl);
+      showToast("ပုံရွေးချယ်ပြီးပါပြီ (သိမ်းဆည်းပါက Google Drive သို့ အလိုအလျောက် တင်ပေးပါမည်)", "success");
+    } catch (err) {
+      updatePreview(urlEl.value);
+      showToast(err.message || "ပုံပြင်ဆင်၍ မရပါ", "error");
+    }
+  });
+}
+
+async function
+ flushOfflineQueue(showToastMsg = false){
   if(isFlushingQueue || !navigator.onLine) return;
   const q = getOfflineQueue();
   if(!q.length) return;
@@ -2610,13 +2743,14 @@ function renderNewProductsHighlight(){
   sec.classList.remove("hidden");
   scroll.innerHTML = newItems.map(p => {
     const stockNum = Number(p.stock || 0);
-    const imgSrc = p.image || "https://via.placeholder.com/400?text=No+Image";
+    const imgSrc = resolveImageSrc(p.image) || "https://placehold.co/400x400?text=No+Image";
     const pid = escapeAttr(p.id);
     return `
       <div class="new-highlight-card" onmouseenter="showHoverProductPreview(event, '${pid}')" onmousemove="moveHoverProductPreview(event)" onmouseleave="hideHoverProductPreview()">
         <span class="new-badge-ribbon">NEW</span>
         <div class="product-clickable" onclick="openProductDetail('${pid}')">
-          <img class="product-image" src="${escapeAttr(imgSrc)}" onerror="this.src='https://via.placeholder.com/400?text=No+Image'">
+          <img class="product-image" src="${escapeAttr(imgSrc)}" referrerpolicy="no-referrer" onerror="handleImageFallback(this)">
+          <div style="display:none;align-items:center;justify-content:center;aspect-ratio:1/1;color:#9ca3af;font-size:12px;background:#f3f4f6;">No Image</div>
           <button type="button" class="zoom-inspect-btn" title="ပုံကြီးကြည့်ရန်" onclick="openImageZoomModal(event, '${pid}')">🔍</button>
         </div>
         <div class="product-body" style="padding:9px;">
@@ -2666,46 +2800,107 @@ function selectCategory(element){
 }
 
 function renderProducts(){
-  const search = document.getElementById("productSearch").value.toLowerCase().trim();
-  const filtered = getOnlineVisibleProducts().filter(p => {
-    const searchMatch = String(p.name || "").toLowerCase().includes(search) || String(p.barcode || "").toLowerCase().includes(search);
-    const categoryMatch = selectedCategory === "All" || p.category === selectedCategory;
-    return searchMatch && categoryMatch;
-  });
   const grid = document.getElementById("productsGrid");
-  if(!filtered.length){
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-title">ပစ္စည်းမတွေ့ပါ</div></div>`;
+  if(!grid) return;
+  const q = (document.getElementById("productSearch")?.value || "").trim().toLowerCase();
+  const list = getOnlineVisibleProducts().filter(p => {
+    if(selectedCategory !== "All" && p.category !== selectedCategory) return false;
+    if(q){
+      return String(p.name || "").toLowerCase().includes(q) ||
+             stripLeadingQuoteClient(p.barcode).toLowerCase().includes(q) ||
+             String(p.category || "").toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  if(!list.length){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><div class="empty-icon">📦</div><div class="empty-title">ပစ္စည်း မတွေ့ပါ</div></div>`;
     return;
   }
-  grid.innerHTML = filtered.map(p => {
+
+  grid.innerHTML = list.map(p => {
     const stockNum = Number(p.stock || 0);
-    const alertLimit = Number(p.lowStockAlert || 5);
-    const low = stockNum <= alertLimit;
-    const imgSrc = p.image || "https://via.placeholder.com/500?text=No+Image";
+    const low = stockNum > 0 && stockNum <= Number(p.lowStockAlert || 5);
+    const imgSrc = resolveImageSrc(p.image) || "https://placehold.co/400x400?text=No+Image";
     const pid = escapeAttr(p.id);
     return `
       <div class="product-card" onmouseenter="showHoverProductPreview(event, '${pid}')" onmousemove="moveHoverProductPreview(event)" onmouseleave="hideHoverProductPreview()">
+        ${p.isNew ? `<span class="new-badge-ribbon">NEW</span>` : ""}
         <div class="product-clickable" onclick="openProductDetail('${pid}')">
-          ${p.isNew ? `<span class="new-badge-ribbon">NEW</span>` : ""}
-          <img class="product-image" src="${escapeAttr(imgSrc)}" onerror="this.src='https://via.placeholder.com/500?text=No+Image'">
+          <img class="product-image" src="${escapeAttr(imgSrc)}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImageFallback(this)">
+          <div style="display:none;align-items:center;justify-content:center;aspect-ratio:1/1;color:#9ca3af;font-size:12px;background:#f3f4f6;">No Image</div>
           <button type="button" class="zoom-inspect-btn" title="ပုံကြီးကြည့်ရန်" onclick="openImageZoomModal(event, '${pid}')">🔍</button>
         </div>
         <div class="product-body">
           <div class="product-clickable" onclick="openProductDetail('${pid}')">
             <div class="product-name">${escapeHtml(p.name)}</div>
-            <div class="product-category">${escapeHtml(p.category)}</div>
+            <div class="product-category">${escapeHtml(p.category || "အခြား")}</div>
             <div class="product-price">${formatMoney(p.price)}</div>
-            <div class="product-stock ${low ? "low" : ""}">
-              ${stockNum <= 0 ? "ပစ္စည်းကုန်ပါပြီ" : "လက်ကျန် " + stockNum + " ခု"}
-            </div>
+            <div class="product-stock ${low ? 'low' : ''}">${stockNum <= 0 ? "❌ ပစ္စည်းကုန်ပါပြီ" : "လက်ကျန်: " + stockNum + " ခု"}</div>
           </div>
           <button type="button" class="add-cart" ${stockNum <= 0 ? "disabled" : ""} onclick="addToCart('${pid}')">
-            🛒 ဈေးခြင်းထဲထည့်
+            ${stockNum <= 0 ? "ကုန်ပါပြီ" : "🛒 ခြင်းထဲထည့်မည်"}
           </button>
         </div>
       </div>
     `;
   }).join("");
+}
+
+function openProductDetail(productId){
+  hideHoverProductPreview();
+  const p = products.find(item => String(item.id) === String(productId));
+  if(!p) return;
+  const stockNum = Number(p.stock || 0);
+  const imgSrc = resolveImageSrc(p.image) || "https://placehold.co/500x500?text=No+Image";
+  const pid = escapeAttr(p.id);
+  document.getElementById("productDetailContent").innerHTML = `
+    <img src="${escapeAttr(imgSrc)}" referrerpolicy="no-referrer" style="width:100%;max-height:280px;object-fit:contain;background:#f8fafc;border-radius:16px;margin-bottom:14px;" onerror="handleImageFallback(this)">
+    <div style="display:none;align-items:center;justify-content:center;height:180px;background:#f8fafc;border-radius:16px;margin-bottom:14px;color:#9ca3af;">No Image</div>
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:900;">${escapeHtml(p.name)}</h3>
+        <span class="role-badge">${escapeHtml(p.category)}</span>
+        ${p.isNew ? `<span class="badge-type badge-new">✨ NEW</span>` : ""}
+        ${p.barcode ? `<span class="badge-type">Code: ${escapeHtml(p.barcode)}</span>` : ""}
+      </div>
+      <div style="font-size:18px;font-weight:900;color:#2563eb;">${formatMoney(p.price)}</div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:${stockNum <= Number(p.lowStockAlert||5) ? '#dc2626' : '#16a34a'};font-weight:800;">
+      ${stockNum <= 0 ? "❌ ပစ္စည်းကုန်နေပါသည်" : "✅ လက်ကျန်: " + stockNum + " ခု ရှိပါသည်"}
+    </div>
+    <div style="margin-top:12px;padding:12px;background:#f8fafc;border-radius:12px;font-size:13px;color:#374151;line-height:1.5;">
+      ${p.description ? escapeHtml(p.description) : "ဤပစ္စည်းအတွက် အသေးစိတ်ဖော်ပြချက် မထည့်သွင်းရသေးပါ။"}
+    </div>
+    <button type="button" class="btn-primary" style="margin-top:15px;" ${stockNum <= 0 ? "disabled" : ""} onclick="addToCart('${pid}'); closeModal('productDetailModal');">
+      🛒 ဈေးခြင်းထဲထည့်မည်
+    </button>
+  `;
+  document.getElementById("productDetailModal").classList.remove("hidden");
+}
+
+function showHoverProductPreview(ev, productId) {
+  if (window.innerWidth < 768) return;
+  const p = state.products.find(x => String(x.id) === String(productId));
+  const box = document.getElementById("hoverPreviewBox");
+  if (!p || !box) return;
+  const imgSrc = resolveImageSrc(p.image);
+  box.innerHTML = `
+    <div style="width:100%;height:140px;background:#f8fafc;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:8px;">
+      ${imgSrc
+        ? `<img src="${escapeHtml(imgSrc)}" style="width:100%;height:100%;object-fit:contain;background:#fff;" onerror="handleImageFallback(this)"><div style="display:none;align-items:center;justify-content:center;width:100%;height:100%;"><i class="fa-solid fa-box-open" style="font-size:30px;color:#cbd5e1;"></i></div>`
+        : `<i class="fa-solid fa-box-open" style="font-size:30px;color:#cbd5e1;"></i>`
+      }
+    </div>
+    <div style="font-size:13px;font-weight:900;">${escapeHtml(p.name)}</div>
+    <div style="font-size:13px;font-weight:900;color:#2563eb;margin-top:2px;">${fmtMMK(p.price)}</div>
+    <div style="font-size:11px;color:#64748b;margin-top:4px;line-height:1.4;">${escapeHtml((p.description || "").slice(0, 95))}</div>
+  `;
+  box.style.display = "block";
+  const x = Math.min(window.innerWidth - 260, ev.clientX + 16);
+  const y = Math.min(window.innerHeight - 250, Math.max(12, ev.clientY - 30));
+  box.style.left = x + "px";
+  box.style.top = y + "px";
 }
 
 function openProductDetail(productId){
@@ -3115,10 +3310,11 @@ function renderPosProducts(){
     const st = Number(p.stock || 0);
     const low = st <= Number(p.lowStockAlert || 5);
     const pid = escapeAttr(p.id);
-    const imgSrc = p.image || "https://via.placeholder.com/200?text=No+Img";
+    const imgSrc = resolveImageSrc(p.image) || "https://placehold.co/200x200?text=No+Img";
     return `
       <div class="pos-item-card" style="${st <= 0 ? 'opacity:0.5;pointer-events:none;' : ''}" onclick="addToPosCart('${pid}')" onmouseenter="showHoverProductPreview(event, '${pid}')" onmousemove="moveHoverProductPreview(event)" onmouseleave="hideHoverProductPreview()">
-        <img class="pos-item-img" src="${escapeAttr(imgSrc)}" loading="lazy" onerror="this.src='https://via.placeholder.com/200?text=No+Img'">
+        <img class="pos-item-img" src="${escapeAttr(imgSrc)}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImageFallback(this)">
+        <div style="display:none;align-items:center;justify-content:center;height:84px;font-size:11px;color:#9ca3af;background:#f3f4f6;">No Img</div>
         <div class="pos-item-body">
           <div class="pos-item-name">${escapeHtml(p.name)}</div>
           <div class="pos-item-price">${Number(p.price || 0).toLocaleString()} K</div>
@@ -3128,6 +3324,7 @@ function renderPosProducts(){
     `;
   }).join("");
 }
+
 
 function addToPosCart(productId){
   const prod = products.find(p => String(p.id) === String(productId));
@@ -3780,11 +3977,13 @@ function renderAdminProducts(){
     const buyPriceVal = extractBuyPrice(p);
     const sellPriceVal = Number(p.price || 0);
     const unitProfit = sellPriceVal - buyPriceVal;
+    const imgSrc = resolveImageSrc(p.image) || "https://placehold.co/200x200?text=No+Image";
 
     return `
       <div class="admin-product ${isLow ? 'low-alert' : ''}">
         <div class="admin-product-img-wrap" onclick="openImageZoomModal(event, '${pid}')" onmouseenter="showHoverProductPreview(event, '${pid}')" onmousemove="moveHoverProductPreview(event)" onmouseleave="hideHoverProductPreview()">
-          <img class="admin-product-image" src="${escapeAttr(p.image || 'https://via.placeholder.com/200')}" onerror="this.src='https://via.placeholder.com/200'">
+          <img class="admin-product-image" src="${escapeAttr(imgSrc)}" referrerpolicy="no-referrer" onerror="handleImageFallback(this)">
+          <div style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:11px;color:#9ca3af;background:#f3f4f6;">No Image</div>
           <button type="button" class="zoom-inspect-btn" style="width:22px;height:22px;font-size:10px;right:4px;bottom:4px;" title="ပုံကြီးကြည့်ရန်" onclick="openImageZoomModal(event, '${pid}')">🔍</button>
         </div>
         <div class="admin-product-info">
@@ -3817,6 +4016,7 @@ function renderAdminProducts(){
     `;
   }).join("");
 }
+
 
 function populateCategoryDropdown(selectedVal = "စားသောက်ကုန်"){
   const select = document.getElementById("newProductCategory");
@@ -3946,30 +4146,22 @@ function compressAndApplyProductImage(rawDataUrl, sourceLabel = "ဓာတ်ပ
   const img = new Image();
   img.onload = function(){
     const canvas = document.createElement("canvas");
-    let maxDim = 480;
-    let quality = 0.78;
-    let compressedDataUrl = "";
-    for(let attempt = 0; attempt < 6; attempt++){
-      let w = img.width;
-      let h = img.height;
-      if(w > h && w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; }
-      else if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; }
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
-      if(compressedDataUrl.length <= 45000) break;
-      maxDim = Math.round(maxDim * 0.8);
-      quality = Math.max(0.45, quality - 0.12);
-    }
-    if(compressedDataUrl.length > 48000){
-      return toast("ပုံဖိုင်အရွယ်အစား ကြီးလွန်းနေပါသည်၊ အခြားပုံရွေးပေးပါ");
-    }
+    let maxDim = 1024;
+    let quality = 0.88;
+    let w = img.width;
+    let h = img.height;
+    if(w > h && w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; }
+    else if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; }
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
     document.getElementById("newProductImage").value = compressedDataUrl;
     document.getElementById("productImagePreview").src = compressedDataUrl;
     document.getElementById("productImagePreviewBox").classList.remove("hidden");
@@ -4038,12 +4230,13 @@ function openEditProductModal(id){
   document.getElementById("newProductShowOnline").checked = prod.showOnline !== false;
   document.getElementById("newProductImage").value = prod.image || "";
   document.getElementById("newProductDesc").value = prod.description || "";
-  if(prod.image){
-    document.getElementById("productImagePreview").src = prod.image;
+    if(prod.image){
+    document.getElementById("productImagePreview").src = resolveImageSrc(prod.image);
     document.getElementById("productImagePreviewBox").classList.remove("hidden");
   } else {
     document.getElementById("productImagePreviewBox").classList.add("hidden");
   }
+
   populateCategoryDropdown(prod.category || "အခြား");
   updateProductQrPreview();
   document.getElementById("productModal").classList.remove("hidden");
