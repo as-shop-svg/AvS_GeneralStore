@@ -1110,7 +1110,26 @@ img{ filter:none !important; image-rendering:auto; }
     <div class="input-row" style="margin-top:14px;">
       <button type="button" class="btn-primary" style="flex:1;" onclick="window.print()">🖨️ Print ထုတ်မည်</button>
       <button id="downloadPdfBtn" type="button" class="btn-primary btn-success" style="flex:1;" onclick="downloadReceiptPDF()">📄 PDF သိမ်းမည်</button>
+ <button type="button" class="btn-primary" style="flex:1;min-width:120px;background:linear-gradient(135deg,#7c3aed,#4f46e5);" onclick="openSendVoucherEmailModal()">📧 Email ပို့မည်</button>     
     </div>
+  </div>
+</div>
+
+<!-- SEND VOUCHER EMAIL MODAL -->
+<div id="sendVoucherEmailModal" class="modal hidden" style="z-index:3200;">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">📧 ဘောင်ချာ Email ပို့ရန်</div>
+      <button type="button" class="close-btn" onclick="closeModal('sendVoucherEmailModal')">×</button>
+    </div>
+    <div class="input-group">
+      <label class="input-label">ပို့မည့် Gmail / Email လိပ်စာ<span class="req-star">*</span></label>
+      <input id="voucherRecipientEmail" class="input" type="email" placeholder="customer@gmail.com">
+    </div>
+    <p style="font-size:11.5px;color:#6b7280;margin-bottom:14px;">
+      လက်ရှိ ဘောင်ချာ (Voucher) ပါ ဆိုင်အချက်အလက်၊ ပစ္စည်းစာရင်း၊ စုစုပေါင်းငွေနှင့် ပေးငွေ/လက်ကျန်များအတိုင်း Email ထဲသို့ တိုက်ရိုက်ပို့ပေးပါမည်။
+    </p>
+    <button id="confirmSendVoucherEmailBtn" type="button" class="btn-primary btn-success" onclick="submitVoucherEmail()">📤 Email ပို့မည်</button>
   </div>
 </div>
 
@@ -1686,8 +1705,89 @@ function startHeartbeatLoop(){
   sendHeartbeatNow();
   heartbeatTimer = setInterval(() => {
     sendHeartbeatNow();
+    if(navigator.onLine && currentUser && !isLoggingInSession){
+      syncFromSheet(false, false);
+    }
   }, 15000);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden && currentUser && navigator.onLine && !isLoggingInSession){
+    sendHeartbeatNow();
+    syncFromSheet(false, false);
+  }
+});
+
+window.addEventListener("focus", () => {
+  if(currentUser && navigator.onLine && !isLoggingInSession){
+    syncFromSheet(false, false);
+  }
+});
+
+function openSendVoucherEmailModal(orderId = null){
+  if(orderId){
+    const found = orders.find(o => String(o.id) === String(orderId));
+    if(found) activeReceiptOrder = found;
+  }
+  if(!activeReceiptOrder) return toast("ပို့ရန် ဘောင်ချာ မတွေ့ပါ");
+  const emailInp = document.getElementById("voucherRecipientEmail");
+  if(emailInp){
+    const matchedUser = users.find(u => normalizePhoneClient(u.phone) && normalizePhoneClient(u.phone) === normalizePhoneClient(activeReceiptOrder.phone));
+    emailInp.value = (matchedUser && matchedUser.email) ? matchedUser.email : ((currentUser && currentUser.email) || "");
+  }
+  document.getElementById("sendVoucherEmailModal").classList.remove("hidden");
+}
+
+async function submitVoucherEmail(){
+  if(!activeReceiptOrder) return toast("ပို့ရန် ဘောင်ချာ မတွေ့ပါ");
+  if(!navigator.onLine) return toast("Email ပို့ရန် အင်တာနက် ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်");
+  const emailInp = document.getElementById("voucherRecipientEmail");
+  const toEmail = (emailInp?.value || "").trim().toLowerCase();
+  if(!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)){
+    return toast("မှန်ကန်သော Email လိပ်စာ ထည့်သွင်းပါ");
+  }
+
+  const ord = activeReceiptOrder;
+  const total = Number(ord.total || 0);
+  const paid = ord.paidAmount !== undefined ? Number(ord.paidAmount) : total;
+  const creditAmt = Number(ord.creditAmount || 0);
+
+  const voucherPayload = {
+    shopName: settings.shopName || "My Shop",
+    shopPhone: settings.phone || "-",
+    shopAddress: settings.address || "-",
+    id: ord.id,
+    date: ord.date,
+    staffName: ord.staffName || (currentUser && currentUser.name) || "-",
+    customerName: ord.customerName || "Customer",
+    phone: ord.phone || "-",
+    address: ord.address || "",
+    payment: ord.payment || "Cash",
+    total: total,
+    paidAmount: paid,
+    creditAmount: creditAmt,
+    items: Array.isArray(ord.items) ? ord.items : []
+  };
+
+  const btn = document.getElementById("confirmSendVoucherEmailBtn");
+  btn.disabled = true;
+  btn.textContent = "ပို့နေပါသည်...";
+  try{
+    await apiPost({
+      action: "sendVoucherEmail",
+      email: toEmail,
+      voucher: voucherPayload
+    });
+    closeModal("sendVoucherEmailModal");
+    toast(`ဘောင်ချာကို ${toEmail} သို့ Email ပို့ပြီးပါပြီ ✓`);
+  } catch(err){
+    toast(err.message || "Email ပို့၍မရပါ");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📤 Email ပို့မည်";
+  }
+}
+
 
 function stopHeartbeatLoop(){
   if(heartbeatTimer){
