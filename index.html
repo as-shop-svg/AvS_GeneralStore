@@ -2730,6 +2730,8 @@ function openCustomer(name){
   renderCustomerChatMessages();
   updateNetworkStatusUI();
 }
+let newHighlightScrollTimer = null;
+let newHighlightPaused = false;
 
 function renderNewProductsHighlight(){
   const sec = document.getElementById("newProductsSection");
@@ -2764,8 +2766,51 @@ function renderNewProductsHighlight(){
         </div>
       </div>
     `;
-  }).join("");
+  }).join("");initNewProductsAutoScroll();
 }
+
+function initNewProductsAutoScroll() {
+  const scrollEl = document.getElementById("newProductsScroll");
+  if (!scrollEl) return;
+
+  if (newHighlightScrollTimer) {
+    clearInterval(newHighlightScrollTimer);
+    newHighlightScrollTimer = null;
+  }
+
+  // User ထိ/တင်ထားချိန် ခဏရပ်ထားရန် (တစ်ခါပဲ ချိတ်ဆက်မည်)
+  if (!scrollEl.dataset.autoScrollBound) {
+    scrollEl.dataset.autoScrollBound = "1";
+    scrollEl.addEventListener("pointerenter", () => { newHighlightPaused = true; });
+    scrollEl.addEventListener("pointerleave", () => { newHighlightPaused = false; });
+    scrollEl.addEventListener("touchstart", () => { newHighlightPaused = true; }, { passive: true });
+    scrollEl.addEventListener("touchend", () => {
+      setTimeout(() => { newHighlightPaused = false; }, 1500);
+    }, { passive: true });
+  }
+
+  const cardCount = scrollEl.querySelectorAll(".new-highlight-card").length;
+  if (cardCount <= 3) {
+    scrollEl.scrollLeft = 0;
+    return;
+  }
+
+  let direction = 1; // 1 = ညာဘက်သို့, -1 = ဘယ်ဘက်သို့
+  newHighlightScrollTimer = setInterval(() => {
+    if (newHighlightPaused) return;
+    if (scrollEl.scrollWidth <= scrollEl.clientWidth + 2) return;
+
+    const step = 1.2; // ရွေ့နှုန်း (ပိုမြန်ချင်ရင် 2-3 ပြောင်း)
+    scrollEl.scrollLeft += direction * step;
+
+    if (scrollEl.scrollLeft + scrollEl.clientWidth >= scrollEl.scrollWidth - 2) {
+      direction = -1;
+    } else if (scrollEl.scrollLeft <= 1) {
+      direction = 1;
+    }
+  }, 25);
+}
+
 
 function renderCustomerCategories(){
   const list = document.getElementById("categoryList");
